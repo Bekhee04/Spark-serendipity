@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Spark &amp; Serendipity | Оч &amp; Учрал</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         /* =====================================================================
            1. DESIGN TOKENS & WCAG 2.2 HIGH-CONTRAST THEME VARIABLES
@@ -20,7 +21,7 @@
             --bg-canvas: #fdf8f6;
             --bg-orb-1: rgba(244, 63, 94, 0.14);
             --bg-orb-2: rgba(245, 158, 11, 0.14);
-            --bg-surface: rgba(255, 255, 255, 0.94);
+            --bg-surface: rgba(255, 255, 255, 0.96);
             --bg-surface-solid: #ffffff;
             --bg-subtle: #fff1f2;
             --bg-muted: #f4f4f5;
@@ -49,7 +50,7 @@
             --bg-canvas: #0f0f12;
             --bg-orb-1: rgba(225, 29, 72, 0.12);
             --bg-orb-2: rgba(217, 119, 6, 0.10);
-            --bg-surface: rgba(24, 24, 27, 0.95);
+            --bg-surface: rgba(24, 24, 27, 0.96);
             --bg-surface-solid: #18181b;
             --bg-subtle: #27272a;
             --bg-muted: #27272a;
@@ -80,15 +81,20 @@
         html {
             font-size: 16px;
             line-height: 1.5;
+            width: 100%;
+            max-width: 100%;
+            overflow-x: clip;
         }
 
         body {
             margin: 0;
             min-height: 100vh;
+            width: 100%;
+            max-width: 100%;
             font-family: var(--font-sans);
             background-color: var(--bg-canvas);
             color: var(--text-primary);
-            overflow-x: hidden;
+            overflow-x: clip;
             -webkit-font-smoothing: antialiased;
         }
 
@@ -109,7 +115,7 @@
             position: fixed;
             top: -120px;
             left: 16px;
-            z-index: 100;
+            z-index: 120;
             min-height: 44px;
             padding: 10px 18px;
             border-radius: 12px;
@@ -187,6 +193,8 @@
         #accessibility-filter-root {
             position: relative;
             min-height: 100vh;
+            width: 100%;
+            max-width: 100%;
             display: flex;
             flex-direction: column;
             filter: brightness(var(--page-brightness)) contrast(var(--page-contrast)) saturate(var(--page-saturate));
@@ -215,7 +223,7 @@
         }
 
         /* =====================================================================
-           4. LAYOUT, SURFACES & COMPONENT STYLES
+           4. LAYOUT, FULL-WIDTH HEADER & SEPARATE SIDE DRAWERS
            ===================================================================== */
         .ambient-bg {
             position: fixed;
@@ -250,11 +258,15 @@
             border: 1px solid var(--border-subtle);
             box-shadow: var(--shadow-card);
             border-radius: 24px;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
         }
 
         .container-max {
             width: 100%;
             max-width: 1152px;
+            min-width: 0;
             margin-left: auto;
             margin-right: auto;
             padding-left: 16px;
@@ -267,15 +279,179 @@
             }
         }
 
+        /* Full-width minimal header bar: ONLY Title, Profile, Menu, Accessibility */
         .site-header {
             position: sticky;
             top: 0;
-            z-index: 40;
+            z-index: 50;
+            width: 100%;
+            max-width: 100%;
             background: var(--bg-surface);
             border-bottom: 1px solid var(--border-subtle);
         }
 
+        .header-bar-inner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .header-title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .header-actions-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        /* Shared Side Drawer Backdrop & Panels */
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            background: rgba(9, 9, 11, 0.58);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.24s ease, visibility 0.24s ease;
+        }
+        .drawer-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .side-drawer {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            z-index: 90;
+            width: min(90vw, 360px);
+            max-width: 100%;
+            background: var(--bg-surface-solid);
+            box-shadow: var(--shadow-card);
+            padding: 20px 18px 28px 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Main Navigation Drawer slides from left */
+        .main-menu-drawer {
+            left: 0;
+            border-right: 1px solid var(--border-subtle);
+            transform: translateX(-100%);
+        }
+        .main-menu-drawer.open {
+            transform: translateX(0);
+        }
+
+        /* Dedicated Accessibility Drawer slides from right */
+        .accessibility-drawer {
+            right: 0;
+            border-left: 1px solid var(--border-subtle);
+            transform: translateX(100%);
+        }
+        .accessibility-drawer.open {
+            transform: translateX(0);
+        }
+
+        .drawer-nav-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .drawer-nav-item {
+            width: 100%;
+            justify-content: flex-start;
+            padding: 12px 14px;
+            font-size: 0.92rem;
+            text-align: left;
+        }
+
+        .a11y-control-box {
+            background: var(--bg-subtle);
+            padding: 12px 14px;
+            border-radius: 16px;
+            border: 1px solid var(--border-subtle);
+        }
+
+        /* Contact Us Corner Card Styling */
+        .contact-corner-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-accent);
+            box-shadow: var(--shadow-card);
+            border-radius: 22px;
+            padding: 18px 20px;
+            width: 100%;
+            max-width: 440px;
+            min-width: 0;
+        }
+
+        .contact-number-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 14px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
+            width: 100%;
+            min-width: 0;
+        }
+        @media (min-width: 768px) {
+            .grid-2 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 20px;
+            }
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 12px;
+            width: 100%;
+            min-width: 0;
+        }
+        @media (min-width: 640px) {
+            .grid-4 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        @media (min-width: 1024px) {
+            .grid-4 {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
         .tab-panel {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
             animation: gentleFade 0.25s ease-out;
         }
         @keyframes gentleFade {
@@ -309,12 +485,15 @@
         }
 
         .deck-stage {
-            max-width: 520px;
+            width: 100%;
+            max-width: 540px;
             margin: 0 auto 24px auto;
         }
 
         .form-input {
             width: 100%;
+            max-width: 100%;
+            min-width: 0;
             min-height: 44px;
             padding: 10px 14px;
             border-radius: 12px;
@@ -410,11 +589,6 @@
         }
 
         .hidden { display: none !important; }
-        .grid-2 { display: grid; grid-template-columns: 1fr; gap: 20px; }
-        @media (min-width: 768px) { .grid-2 { grid-template-columns: repeat(2, 1fr); } }
-        .grid-4 { display: grid; grid-template-columns: 1fr; gap: 12px; }
-        @media (min-width: 640px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
-        @media (min-width: 1024px) { .grid-4 { grid-template-columns: repeat(4, 1fr); } }
     </style>
 </head>
 <body>
@@ -430,90 +604,128 @@
             <div class="ambient-orb-2"></div>
         </div>
 
+        <!-- Shared Backdrop for Side Drawers -->
+        <div id="drawer-backdrop" class="drawer-backdrop" onclick="closeAllDrawers(true)" aria-hidden="true"></div>
+
         <!-- =====================================================================
-             LANDMARK HEADER & PRIMARY NAVIGATION
+             MAIN NAVIGATION SIDE DRAWER (Main App Sections + Contact Us Jump:
+             Blind Date Matchmaker, Dating Advice & Chatbot, Icebreaker Deck,
+             Date Ideas, Live Date Chat, Contact Us Corner — excludes Profile & Accessibility)
+             ===================================================================== -->
+        <aside id="main-menu-drawer" class="side-drawer main-menu-drawer" role="dialog" aria-modal="true" aria-labelledby="main-drawer-title" aria-hidden="true">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle);">
+                <div style="min-width: 0;">
+                    <h2 id="main-drawer-title" class="font-serif" style="margin: 0; font-size: 1.15rem; font-weight: 700;"></h2>
+                    <span id="main-drawer-subtitle" style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;"></span>
+                </div>
+                <button type="button" id="main-drawer-close-btn" onclick="closeAllDrawers(true)" class="wcag-btn btn-secondary" style="padding: 8px 12px; font-size: 0.85rem;"></button>
+            </div>
+
+            <nav aria-label="Main app sections" class="drawer-nav-list">
+                <button type="button" onclick="selectMainSection('matchmaker')" id="drawer-sec-matchmaker" aria-pressed="true" class="wcag-btn btn-primary drawer-nav-item"></button>
+                <button type="button" onclick="selectMainSection('chatbot')" id="drawer-sec-chatbot" aria-pressed="false" class="wcag-btn btn-secondary drawer-nav-item"></button>
+                <button type="button" onclick="selectMainSection('icebreakers')" id="drawer-sec-icebreakers" aria-pressed="false" class="wcag-btn btn-secondary drawer-nav-item"></button>
+                <button type="button" onclick="selectMainSection('spinner')" id="drawer-sec-spinner" aria-pressed="false" class="wcag-btn btn-secondary drawer-nav-item"></button>
+                <button type="button" onclick="openLiveDateChatSection()" id="drawer-sec-livechat" aria-pressed="false" class="wcag-btn btn-secondary drawer-nav-item"></button>
+                <button type="button" onclick="jumpToContactCorner()" id="drawer-sec-contact" class="wcag-btn btn-secondary drawer-nav-item"></button>
+            </nav>
+        </aside>
+
+        <!-- =====================================================================
+             SEPARATE ACCESSIBILITY SIDE DRAWER (Photosensitive & WCAG 2.2 Only:
+             Language toggle, Light/Dark mode, Brightness 50%-115%,
+             Contrast 65%-130%, Soft Eye-Comfort preset, Calm Motion toggle)
+             ===================================================================== -->
+        <aside id="accessibility-drawer" class="side-drawer accessibility-drawer" role="dialog" aria-modal="true" aria-labelledby="a11y-drawer-title" aria-hidden="true">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle);">
+                <div style="min-width: 0;">
+                    <h2 id="a11y-drawer-title" class="font-serif" style="margin: 0; font-size: 1.1rem; font-weight: 700;"></h2>
+                    <span id="a11y-drawer-desc" style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;"></span>
+                </div>
+                <button type="button" id="a11y-drawer-close-btn" onclick="closeAllDrawers(true)" class="wcag-btn btn-secondary" style="padding: 8px 12px; font-size: 0.85rem;"></button>
+            </div>
+
+            <!-- Language Toggle (МОН / EN) inside Accessibility Drawer -->
+            <div class="a11y-control-box" style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <span id="a11y-lang-label" style="font-size: 0.82rem; font-weight: 700;"></span>
+                <button type="button" onclick="toggleLanguage()" id="lang-toggle-btn" aria-pressed="false" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.82rem;">
+                    МОН / EN
+                </button>
+            </div>
+
+            <!-- Light / Dark Mode Toggle -->
+            <div class="a11y-control-box" style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <span id="a11y-theme-heading" style="font-size: 0.82rem; font-weight: 700;"></span>
+                <button type="button" onclick="toggleTheme()" id="theme-toggle-btn" aria-pressed="false" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.82rem;">
+                    <span id="theme-icon" aria-hidden="true">🌙</span>
+                    <span id="theme-btn-label">Шөнө</span>
+                </button>
+            </div>
+
+            <!-- Brightness Slider (50% to 115%) -->
+            <div class="a11y-control-box">
+                <div style="display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; margin-bottom: 6px;">
+                    <label for="brightness-slider" id="brightness-label"></label>
+                    <span id="brightness-val">100%</span>
+                </div>
+                <input type="range" id="brightness-slider" min="50" max="115" value="100" oninput="updateBrightness(this.value)" style="width: 100%; min-height: 36px; cursor: pointer;">
+            </div>
+
+            <!-- Contrast Slider (65% to 130%) -->
+            <div class="a11y-control-box">
+                <div style="display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; margin-bottom: 6px;">
+                    <label for="contrast-slider" id="contrast-label"></label>
+                    <span id="contrast-val">100%</span>
+                </div>
+                <input type="range" id="contrast-slider" min="65" max="130" value="100" oninput="updateContrast(this.value)" style="width: 100%; min-height: 36px; cursor: pointer;">
+            </div>
+
+            <!-- Soft Eye-Comfort Preset -->
+            <button type="button" onclick="applyEyeComfortPreset()" id="eye-comfort-btn" aria-pressed="false" class="wcag-btn btn-secondary drawer-nav-item">
+                🌿 <span id="eye-comfort-label"></span>
+            </button>
+
+            <!-- Calm / Reduce Motion Toggle -->
+            <button type="button" onclick="toggleCalmMotion()" id="calm-motion-btn" aria-pressed="false" class="wcag-btn btn-secondary drawer-nav-item">
+                🛡️ <span id="calm-motion-label"></span>
+                <span id="calm-motion-badge" style="margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; background: var(--bg-muted);">OFF</span>
+            </button>
+
+            <!-- Reset Accessibility -->
+            <button type="button" onclick="resetAccessibility()" id="a11y-reset-btn" class="wcag-btn btn-secondary drawer-nav-item"></button>
+        </aside>
+
+        <!-- =====================================================================
+             MINIMAL FULL-WIDTH HEADER BAR:
+             ONLY Title, Profile button, Menu button, Accessibility button
              ===================================================================== -->
         <header class="site-header">
             <div class="container-max" style="padding-top: 12px; padding-bottom: 12px;">
-                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
-                    <!-- Brand -->
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <div style="width: 44px; height: 44px; border-radius: 14px; background: var(--accent-primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.15rem;" aria-hidden="true">
+                <div class="header-bar-inner">
+                    <!-- App Title -->
+                    <div class="header-title-group">
+                        <div style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 14px; background: var(--accent-primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.15rem;" aria-hidden="true">
                             ✦
                         </div>
-                        <div>
-                            <span id="brand-title" class="font-serif" style="font-weight: 700; font-size: 1.15rem; display: block; line-height: 1.2;">Оч &amp; Учрал</span>
-                            <span id="brand-subtitle" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">Сохор Болзоо &amp; Зөвлөгөө</span>
-                        </div>
+                        <h1 id="brand-title" class="font-serif" style="margin: 0; font-weight: 700; font-size: clamp(1.05rem, 2.4vw, 1.35rem); line-height: 1.2;">
+                            Spark &amp; Serendipity | Оч &amp; Учрал
+                        </h1>
                     </div>
 
-                    <!-- Primary Navigation Landmark -->
-                    <nav aria-label="Primary navigation" id="primary-nav" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
-                        <button type="button" onclick="switchTab('matchmaker')" id="nav-matchmaker" aria-pressed="true" class="wcag-btn btn-primary" style="padding: 8px 14px; font-size: 0.82rem;"></button>
-                        <button type="button" onclick="switchTab('profile')" id="nav-profile" aria-pressed="false" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.82rem;"></button>
-                        <button type="button" onclick="switchTab('chatbot')" id="nav-chatbot" aria-pressed="false" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.82rem;"></button>
-                        <button type="button" onclick="switchTab('advice')" id="nav-advice" aria-pressed="false" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.82rem;"></button>
-                        <button type="button" onclick="switchTab('icebreakers')" id="nav-icebreakers" aria-pressed="false" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.82rem;"></button>
-                        <button type="button" onclick="switchTab('spinner')" id="nav-spinner" aria-pressed="false" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.82rem;"></button>
-                    </nav>
-
-                    <!-- Accessibility & Language Controls -->
-                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
-                        <button type="button" onclick="toggleLanguage()" id="lang-toggle-btn" aria-pressed="false" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.8rem;">
-                            МОН / EN
+                    <!-- Only Profile, Menu, and Accessibility Buttons -->
+                    <div class="header-actions-group">
+                        <button type="button" onclick="openProfileSection()" id="header-profile-btn" aria-pressed="false" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.84rem;">
+                            <span aria-hidden="true">🪪</span>
+                            <span id="header-profile-label">Профайл</span>
                         </button>
-                        <button type="button" onclick="toggleAccessibilityPanel()" id="a11y-toggle-btn" aria-expanded="false" aria-controls="accessibility-panel" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.8rem;">
+                        <button type="button" onclick="openMainMenuDrawer()" id="header-menu-btn" aria-expanded="false" aria-controls="main-menu-drawer" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.84rem;">
+                            <span aria-hidden="true">☰</span>
+                            <span id="header-menu-label">Цэс</span>
+                        </button>
+                        <button type="button" onclick="openAccessibilityDrawer()" id="header-a11y-btn" aria-expanded="false" aria-controls="accessibility-drawer" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.84rem;">
                             <span aria-hidden="true">👁️</span>
-                            <span id="a11y-btn-label">Хүртээмж</span>
+                            <span id="header-a11y-label">Хүртээмж</span>
                         </button>
-                        <button type="button" onclick="toggleTheme()" id="theme-toggle-btn" aria-pressed="false" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.8rem;">
-                            <span id="theme-icon" aria-hidden="true">🌙</span>
-                            <span id="theme-btn-label">Шөнө</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Collapsible Photosensitive Accessibility Panel -->
-                <div id="accessibility-panel" class="hidden" style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-subtle);">
-                    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;">
-                        <div style="max-width: 340px;">
-                            <h2 id="a11y-panel-title" style="margin: 0 0 4px 0; font-size: 0.95rem; font-weight: 700;"></h2>
-                            <p id="a11y-panel-desc" style="margin: 0; font-size: 0.8rem; color: var(--text-muted);"></p>
-                        </div>
-
-                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
-                            <!-- Brightness Slider (50% to 115%) -->
-                            <div style="background: var(--bg-subtle); padding: 8px 12px; border-radius: 14px; border: 1px solid var(--border-subtle); min-width: 170px;">
-                                <div style="display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px;">
-                                    <label for="brightness-slider" id="brightness-label"></label>
-                                    <span id="brightness-val">100%</span>
-                                </div>
-                                <input type="range" id="brightness-slider" min="50" max="115" value="100" oninput="updateBrightness(this.value)" style="width: 100%; min-height: 28px; cursor: pointer;">
-                            </div>
-
-                            <!-- Contrast Slider (65% to 130%) -->
-                            <div style="background: var(--bg-subtle); padding: 8px 12px; border-radius: 14px; border: 1px solid var(--border-subtle); min-width: 170px;">
-                                <div style="display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px;">
-                                    <label for="contrast-slider" id="contrast-label"></label>
-                                    <span id="contrast-val">100%</span>
-                                </div>
-                                <input type="range" id="contrast-slider" min="65" max="130" value="100" oninput="updateContrast(this.value)" style="width: 100%; min-height: 28px; cursor: pointer;">
-                            </div>
-
-                            <!-- Soft Eye-Comfort Preset -->
-                            <button type="button" onclick="applyEyeComfortPreset()" id="eye-comfort-btn" aria-pressed="false" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.8rem;">
-                                🌿 <span id="eye-comfort-label"></span>
-                            </button>
-
-                            <!-- Calm / Reduce Motion Toggle -->
-                            <button type="button" onclick="toggleCalmMotion()" id="calm-motion-btn" aria-pressed="false" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.8rem;">
-                                🛡️ <span id="calm-motion-label"></span>
-                                <span id="calm-motion-badge" style="padding: 2px 7px; border-radius: 999px; font-size: 0.7rem; background: var(--bg-muted);">OFF</span>
-                            </button>
-
-                            <!-- Reset Accessibility -->
-                            <button type="button" onclick="resetAccessibility()" id="a11y-reset-btn" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.8rem;"></button>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -524,16 +736,16 @@
              ===================================================================== -->
         <main id="main-content" tabindex="-1" class="container-max" style="position: relative; z-index: 10; flex: 1; padding-top: 28px; padding-bottom: 36px;">
 
-            <!-- TAB 1: BLIND DATE MATCHMAKER -->
+            <!-- SECTION 1: BLIND DATE MATCHMAKER + LIVE DATE CHAT -->
             <section id="tab-matchmaker" class="tab-panel" aria-labelledby="mm-hero-title">
                 <div style="text-align: center; max-width: 720px; margin: 0 auto 28px auto;">
                     <span id="mm-badge" style="display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--accent-badge-bg); color: var(--accent-badge-text); margin-bottom: 12px;"></span>
-                    <h1 id="mm-hero-title" class="font-serif" style="margin: 0 0 12px 0; font-size: clamp(1.85rem, 4vw, 3rem); font-weight: 700; line-height: 1.15;"></h1>
+                    <h2 id="mm-hero-title" class="font-serif" style="margin: 0 0 12px 0; font-size: clamp(1.75rem, 3.8vw, 2.75rem); font-weight: 700; line-height: 1.15;"></h2>
                     <p id="mm-hero-desc" style="margin: 0; font-size: 1rem; color: var(--text-secondary);"></p>
                 </div>
 
                 <!-- 5-Step Quiz -->
-                <div id="quiz-container" class="surface-card" style="max-width: 720px; margin: 0 auto; padding: 28px;">
+                <div id="quiz-container" class="surface-card" style="max-width: 720px; margin: 0 auto; padding: 24px;">
                     <div style="margin-bottom: 22px;">
                         <div style="display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">
                             <span id="quiz-step-label"></span>
@@ -544,7 +756,7 @@
                         </div>
                     </div>
 
-                    <h2 id="quiz-question-title" class="font-serif" style="margin: 0 0 18px 0; font-size: 1.35rem; font-weight: 700;"></h2>
+                    <h3 id="quiz-question-title" class="font-serif" style="margin: 0 0 18px 0; font-size: 1.3rem; font-weight: 700;"></h3>
                     <div id="quiz-options" style="display: grid; gap: 10px;"></div>
 
                     <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-subtle); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
@@ -556,14 +768,14 @@
                 <!-- Matching Progress -->
                 <div id="matching-loader" class="hidden surface-card" style="max-width: 580px; margin: 0 auto; padding: 36px; text-align: center;">
                     <div style="font-size: 2.25rem; margin-bottom: 10px;" aria-hidden="true">💌</div>
-                    <h2 id="loader-title" class="font-serif" style="margin: 0 0 8px 0; font-size: 1.5rem; font-weight: 700;"></h2>
+                    <h3 id="loader-title" class="font-serif" style="margin: 0 0 8px 0; font-size: 1.5rem; font-weight: 700;"></h3>
                     <p id="loader-status-text" style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);"></p>
                 </div>
 
-                <!-- Mystery Match Result -->
-                <div id="match-result-container" class="hidden" style="max-width: 880px; margin: 0 auto;">
+                <!-- Mystery Match Result & Live Date Chat -->
+                <div id="match-result-container" class="hidden" style="max-width: 920px; margin: 0 auto;">
                     <div class="surface-card" style="overflow: hidden;">
-                        <div style="background: var(--accent-primary); color: #ffffff; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+                        <div style="background: var(--accent-primary); color: #ffffff; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
                             <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
                                 <span id="match-banner-badge" style="padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,0.22); font-size: 0.75rem; font-weight: 700;"></span>
                                 <span id="match-vibe-tag" style="font-size: 0.88rem; font-weight: 600;"></span>
@@ -571,8 +783,8 @@
                             <span id="match-score" style="padding: 6px 12px; border-radius: 999px; background: var(--bg-surface-solid); color: var(--text-primary); font-size: 0.85rem; font-weight: 700;"></span>
                         </div>
 
-                        <div style="padding: 24px;">
-                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; align-items: start;">
+                        <div style="padding: 20px;">
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; align-items: start;">
                                 <!-- Portrait & Tags -->
                                 <div style="text-align: center; background: var(--bg-subtle); padding: 20px; border-radius: 20px; border: 1px solid var(--border-subtle);">
                                     <div style="position: relative; width: 140px; height: 140px; margin: 0 auto 14px auto; border-radius: 24px; overflow: hidden; border: 1px solid var(--border-subtle);">
@@ -582,9 +794,9 @@
                                             <span id="avatar-lock-text"></span>
                                         </div>
                                     </div>
-                                    <h2 class="font-serif" style="margin: 0; font-size: 1.45rem; font-weight: 700;">
+                                    <h3 class="font-serif" style="margin: 0; font-size: 1.45rem; font-weight: 700;">
                                         <span id="match-name"></span>, <span id="match-age"></span>
-                                    </h2>
+                                    </h3>
                                     <p id="match-pronouns-job" style="margin: 6px 0 12px 0; font-size: 0.82rem; color: var(--text-muted); font-weight: 600;"></p>
                                     <div id="match-interests" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;"></div>
                                 </div>
@@ -610,7 +822,7 @@
                                     </div>
 
                                     <div style="background: var(--bg-subtle); padding: 18px; border-radius: 20px; border: 1px solid var(--border-subtle);">
-                                        <h3 id="date-plan-heading" class="font-serif" style="margin: 0 0 6px 0; font-size: 1.1rem; font-weight: 700;"></h3>
+                                        <h4 id="date-plan-heading" class="font-serif" style="margin: 0 0 6px 0; font-size: 1.1rem; font-weight: 700;"></h4>
                                         <p id="match-date-title" style="margin: 0 0 6px 0; font-weight: 700; color: var(--accent-primary); font-size: 0.98rem;"></p>
                                         <p id="match-date-desc" style="margin: 0 0 12px 0; font-size: 0.88rem; color: var(--text-secondary);"></p>
                                         <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.78rem; font-weight: 600;">
@@ -620,18 +832,18 @@
                                     </div>
 
                                     <div id="match-actions" style="display: flex; flex-wrap: wrap; gap: 10px;">
-                                        <button type="button" id="accept-date-btn" onclick="acceptBlindDate()" class="wcag-btn btn-primary" style="flex: 1 1 200px; padding: 12px 18px; font-size: 0.9rem;"></button>
+                                        <button type="button" id="accept-date-btn" onclick="acceptBlindDate()" class="wcag-btn btn-primary" style="flex: 1 1 190px; padding: 12px 18px; font-size: 0.9rem;"></button>
                                         <button type="button" id="shuffle-match-btn" onclick="shuffleMatch()" class="wcag-btn btn-secondary" style="padding: 12px 18px; font-size: 0.9rem;"></button>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Unlocked 24h Pre-Date Lobby & Live Date Chat -->
-                            <div id="unlocked-invite-panel" class="hidden" style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-subtle);">
-                                <div style="background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); border-radius: 18px; padding: 16px; margin-bottom: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+                            <!-- Live Date Chat Lobby -->
+                            <div id="unlocked-invite-panel" style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-subtle);">
+                                <div id="confirmed-invite-banner" class="hidden" style="background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); border-radius: 18px; padding: 16px; margin-bottom: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
                                     <div>
                                         <span id="confirmed-badge" style="display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: var(--bg-surface-solid); color: var(--text-primary); margin-bottom: 6px;"></span>
-                                        <h3 id="confirmed-heading" class="font-serif" style="margin: 0 0 4px 0; font-size: 1.15rem; font-weight: 700;"></h3>
+                                        <h4 id="confirmed-heading" class="font-serif" style="margin: 0 0 4px 0; font-size: 1.15rem; font-weight: 700;"></h4>
                                         <p style="margin: 0; font-size: 0.85rem;">
                                             <span id="codeword-prefix"></span>
                                             <strong id="secret-codeword"></strong>
@@ -640,19 +852,19 @@
                                     <button type="button" id="copy-invite-btn" onclick="copyInviteDetails()" class="wcag-btn btn-secondary" style="padding: 10px 14px; font-size: 0.8rem;"></button>
                                 </div>
 
-                                <div style="background: var(--bg-subtle); border-radius: 18px; border: 1px solid var(--border-subtle); padding: 16px;">
+                                <div id="live-date-chat-box" style="background: var(--bg-subtle); border-radius: 18px; border: 1px solid var(--border-subtle); padding: 16px;">
                                     <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
-                                        <h4 id="lobby-title" style="margin: 0; font-size: 0.88rem; font-weight: 700;"></h4>
+                                        <h4 id="lobby-title" style="margin: 0; font-size: 0.92rem; font-weight: 700;"></h4>
                                         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
                                             <span id="chat-sync-status" style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);"></span>
                                             <button type="button" id="retake-quiz-btn" onclick="resetQuiz()" class="wcag-btn btn-secondary" style="padding: 6px 12px; min-height: 36px; font-size: 0.78rem;"></button>
                                         </div>
                                     </div>
-                                    <div id="chat-messages" style="max-height: 200px; overflow-y: auto; display: grid; gap: 8px; margin-bottom: 12px;"></div>
+                                    <div id="chat-messages" style="max-height: 210px; overflow-y: auto; display: grid; gap: 8px; margin-bottom: 12px;"></div>
                                     <div id="quick-starters" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;"></div>
-                                    <form onsubmit="sendChatMessage(event)" style="display: flex; gap: 8px;">
+                                    <form onsubmit="sendChatMessage(event)" style="display: flex; flex-wrap: wrap; gap: 8px;">
                                         <label for="chat-input" class="sr-only" id="chat-input-sr"></label>
-                                        <input type="text" id="chat-input" class="form-input" style="flex: 1;">
+                                        <input type="text" id="chat-input" class="form-input" style="flex: 1 1 200px;">
                                         <button type="submit" id="chat-send-btn" class="wcag-btn btn-primary" style="padding: 10px 18px; font-size: 0.85rem;"></button>
                                     </form>
                                 </div>
@@ -662,7 +874,7 @@
                 </div>
             </section>
 
-            <!-- TAB 2: PROFILE & AUTH (ZERO PHONE, GMAIL PASSWORD WARNING, AGE, ZODIAC, OPTIONAL AVATAR) -->
+            <!-- SECTION 2: PROFILE & AUTH (Dedicated Profile Button Target) -->
             <section id="tab-profile" class="tab-panel hidden" aria-labelledby="prof-hero-title">
                 <div style="text-align: center; max-width: 720px; margin: 0 auto 28px auto;">
                     <span id="prof-badge" style="display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--accent-badge-bg); color: var(--accent-badge-text); margin-bottom: 12px;"></span>
@@ -672,13 +884,12 @@
 
                 <div class="grid-2" style="align-items: start;">
                     <!-- Auth & Security Notice Card -->
-                    <div class="surface-card" style="padding: 24px; display: grid; gap: 14px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                    <div class="surface-card" style="padding: 22px; display: grid; gap: 14px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
                             <h3 id="auth-heading" class="font-serif" style="margin: 0; font-size: 1.2rem; font-weight: 700;"></h3>
                             <span id="auth-session-badge" style="padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: var(--bg-subtle); border: 1px solid var(--border-subtle);"></span>
                         </div>
 
-                        <!-- Gmail / Email Password Security Notice -->
                         <div role="note" style="background: var(--bg-subtle); border: 1px solid var(--border-accent); border-radius: 14px; padding: 12px 14px;">
                             <p id="gmail-warning-text" style="margin: 0 0 6px 0; font-size: 0.84rem; font-weight: 700; color: var(--accent-primary);"></p>
                             <p id="no-phone-note" style="margin: 0; font-size: 0.8rem; color: var(--text-secondary);"></p>
@@ -701,8 +912,8 @@
                             </label>
 
                             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                                <button type="submit" id="auth-signup-btn" class="wcag-btn btn-primary" style="flex: 1 1 150px; padding: 10px 14px; font-size: 0.84rem;"></button>
-                                <button type="button" onclick="handleSignIn()" id="auth-signin-btn" class="wcag-btn btn-secondary" style="flex: 1 1 130px; padding: 10px 14px; font-size: 0.84rem;"></button>
+                                <button type="submit" id="auth-signup-btn" class="wcag-btn btn-primary" style="flex: 1 1 140px; padding: 10px 14px; font-size: 0.84rem;"></button>
+                                <button type="button" onclick="handleSignIn()" id="auth-signin-btn" class="wcag-btn btn-secondary" style="flex: 1 1 120px; padding: 10px 14px; font-size: 0.84rem;"></button>
                                 <button type="button" onclick="handleSignOut()" id="auth-signout-btn" class="wcag-btn btn-secondary" style="padding: 10px 14px; font-size: 0.84rem;"></button>
                             </div>
                         </form>
@@ -710,19 +921,18 @@
                         <div id="auth-feedback" class="status-banner hidden" role="status"></div>
                     </div>
 
-                    <!-- Profile Details Card (Codename, Optional Age 18+, Optional Zodiac, Optional Avatar) -->
-                    <div class="surface-card" style="padding: 24px; display: grid; gap: 14px;">
+                    <!-- Profile Details Card -->
+                    <div class="surface-card" style="padding: 22px; display: grid; gap: 14px;">
                         <h3 id="profile-details-heading" class="font-serif" style="margin: 0; font-size: 1.2rem; font-weight: 700;"></h3>
 
-                        <!-- Optional Profile Picture Upload & Preview -->
                         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; background: var(--bg-subtle); padding: 14px; border-radius: 16px; border: 1px solid var(--border-subtle);">
-                            <div id="profile-avatar-preview" style="width: 72px; height: 72px; border-radius: 18px; overflow: hidden; border: 1px solid var(--border-subtle); background: var(--bg-surface-solid); display: flex; align-items: center; justify-content: center; font-size: 1.75rem;" aria-hidden="true">
+                            <div id="profile-avatar-preview" style="width: 72px; height: 72px; flex-shrink: 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--border-subtle); background: var(--bg-surface-solid); display: flex; align-items: center; justify-content: center; font-size: 1.75rem;" aria-hidden="true">
                                 ✦
                             </div>
-                            <div style="flex: 1; min-width: 190px;">
+                            <div style="flex: 1 1 180px; min-width: 0;">
                                 <label for="profile-avatar-input" id="avatar-input-label" style="display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px;"></label>
                                 <input type="file" id="profile-avatar-input" accept="image/png,image/jpeg,image/webp" onchange="handleAvatarFileChange(event)" style="width: 100%; font-size: 0.8rem;">
-                                <div style="margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                                <div style="margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;">
                                     <span id="avatar-optional-note" style="font-size: 0.74rem; color: var(--text-muted);"></span>
                                     <button type="button" onclick="clearAvatarPreview()" id="avatar-clear-btn" class="wcag-btn btn-secondary" style="padding: 4px 10px; min-height: 36px; font-size: 0.75rem;"></button>
                                 </div>
@@ -753,7 +963,7 @@
                 </div>
             </section>
 
-            <!-- TAB 3: AI + REAL INTERNET ADVICE CHATBOT -->
+            <!-- SECTION 3: DATING ADVICE & CHATBOT (+ Situation Decoder & Guides) -->
             <section id="tab-chatbot" class="tab-panel hidden" aria-labelledby="bot-hero-title">
                 <div style="text-align: center; max-width: 720px; margin: 0 auto 28px auto;">
                     <span id="bot-badge" style="display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--accent-badge-bg); color: var(--accent-badge-text); margin-bottom: 12px;"></span>
@@ -761,9 +971,9 @@
                     <p id="bot-hero-desc" style="margin: 0; font-size: 0.98rem; color: var(--text-secondary);"></p>
                 </div>
 
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; align-items: start;">
+                <div class="grid-2" style="align-items: start; margin-bottom: 24px;">
                     <div class="surface-card" style="padding: 20px; display: flex; flex-direction: column; gap: 14px;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle);">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap;">
                             <div>
                                 <h3 id="bot-window-title" style="margin: 0; font-size: 1rem; font-weight: 700;"></h3>
                                 <span id="bot-window-sub" style="font-size: 0.78rem; color: var(--success-text); font-weight: 600;"></span>
@@ -771,22 +981,22 @@
                             <button type="button" onclick="clearBotChat()" id="bot-clear-btn" class="wcag-btn btn-secondary" style="padding: 6px 12px; min-height: 38px; font-size: 0.78rem;"></button>
                         </div>
 
-                        <div id="bot-chat-stream" style="max-height: 360px; overflow-y: auto; display: grid; gap: 12px; padding-right: 4px;"></div>
+                        <div id="bot-chat-stream" style="max-height: 340px; overflow-y: auto; display: grid; gap: 12px; padding-right: 4px;"></div>
 
                         <div>
                             <span id="bot-chips-label" style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;"></span>
                             <div id="bot-quick-chips" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
                         </div>
 
-                        <form onsubmit="handleBotSubmit(event)" style="display: flex; gap: 8px;">
+                        <form onsubmit="handleBotSubmit(event)" style="display: flex; flex-wrap: wrap; gap: 8px;">
                             <label for="bot-user-input" class="sr-only" id="bot-input-sr"></label>
-                            <input type="text" id="bot-user-input" class="form-input" style="flex: 1;">
+                            <input type="text" id="bot-user-input" class="form-input" style="flex: 1 1 190px;">
                             <button type="submit" id="bot-send-btn" class="wcag-btn btn-primary" style="padding: 10px 18px; font-size: 0.85rem;"></button>
                         </form>
                     </div>
 
                     <div class="surface-card" style="padding: 20px;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap;">
                             <div>
                                 <span id="net-wisdom-badge" style="display: block; font-size: 0.72rem; font-weight: 700; color: var(--accent-primary);"></span>
                                 <h3 id="net-wisdom-title" class="font-serif" style="margin: 2px 0 0 0; font-size: 1.25rem; font-weight: 700;"></h3>
@@ -800,26 +1010,18 @@
                         <p id="net-wisdom-footer" style="margin: 14px 0 0 0; padding-top: 12px; border-top: 1px solid var(--border-subtle); font-size: 0.78rem; color: var(--text-muted);"></p>
                     </div>
                 </div>
-            </section>
 
-            <!-- TAB 4: ADVICE GUIDES & SITUATION DECODER -->
-            <section id="tab-advice" class="tab-panel hidden" aria-labelledby="adv-hero-title">
-                <div style="text-align: center; max-width: 720px; margin: 0 auto 28px auto;">
-                    <span id="adv-badge" style="display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--accent-badge-bg); color: var(--accent-badge-text); margin-bottom: 12px;"></span>
-                    <h2 id="adv-hero-title" class="font-serif" style="margin: 0 0 12px 0; font-size: clamp(1.75rem, 3.6vw, 2.5rem); font-weight: 700;"></h2>
-                    <p id="adv-hero-desc" style="margin: 0; font-size: 0.98rem; color: var(--text-secondary);"></p>
-                </div>
-
-                <div class="surface-card" style="padding: 24px; margin-bottom: 28px;">
+                <!-- Situation Decoder & Practical Guides -->
+                <div class="surface-card" style="padding: 22px; margin-bottom: 24px;">
                     <div style="margin-bottom: 16px;">
                         <span id="dec-badge-top" style="font-size: 0.75rem; font-weight: 700; color: var(--accent-primary);"></span>
-                        <h3 id="dec-heading" class="font-serif" style="margin: 4px 0; font-size: 1.35rem; font-weight: 700;"></h3>
+                        <h3 id="dec-heading" class="font-serif" style="margin: 4px 0; font-size: 1.3rem; font-weight: 700;"></h3>
                         <p id="dec-sub" style="margin: 0; font-size: 0.88rem; color: var(--text-secondary);"></p>
                     </div>
 
                     <div id="scenario-buttons" class="grid-4" style="margin-bottom: 18px;"></div>
 
-                    <div id="decoder-output" style="background: var(--bg-subtle); border-radius: 18px; border: 1px solid var(--border-subtle); padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px;">
+                    <div id="decoder-output" style="background: var(--bg-subtle); border-radius: 18px; border: 1px solid var(--border-subtle); padding: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px;">
                         <div>
                             <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px;">
                                 <span id="decoder-badge" style="padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: var(--accent-badge-bg); color: var(--accent-badge-text);"></span>
@@ -838,15 +1040,10 @@
                     </div>
                 </div>
 
-                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px;">
-                    <h3 id="adv-playbooks-heading" class="font-serif" style="margin: 0; font-size: 1.35rem; font-weight: 700;"></h3>
-                    <div id="advice-filters" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
-                </div>
-
                 <div id="advice-grid" class="grid-2"></div>
             </section>
 
-            <!-- TAB 5: ACCESSIBLE ICEBREAKER DECK -->
+            <!-- SECTION 4: ICEBREAKER DECK -->
             <section id="tab-icebreakers" class="tab-panel hidden" aria-labelledby="ice-hero-title">
                 <div style="text-align: center; max-width: 720px; margin: 0 auto 24px auto;">
                     <span id="ice-badge" style="display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--accent-badge-bg); color: var(--accent-badge-text); margin-bottom: 12px;"></span>
@@ -857,7 +1054,7 @@
                 <div id="deck-category-pills" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 22px;"></div>
 
                 <div class="deck-stage">
-                    <div id="icebreaker-card" class="surface-card" style="padding: 28px; text-align: center;">
+                    <div id="icebreaker-card" class="surface-card" style="padding: 24px; text-align: center;">
                         <div style="display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; color: var(--accent-primary); margin-bottom: 16px;">
                             <span id="card-category-label"></span>
                             <span id="card-counter"></span>
@@ -865,7 +1062,7 @@
 
                         <div id="card-front-view" style="padding: 12px 0 20px 0;">
                             <div id="card-emoji" style="font-size: 2.5rem; margin-bottom: 14px;" aria-hidden="true"></div>
-                            <h3 id="card-question" class="font-serif" style="margin: 0; font-size: 1.35rem; font-weight: 700; line-height: 1.35;"></h3>
+                            <h3 id="card-question" class="font-serif" style="margin: 0; font-size: 1.3rem; font-weight: 700; line-height: 1.35;"></h3>
                         </div>
 
                         <div id="card-back-view" class="hidden" style="text-align: left; background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 18px; margin-bottom: 16px;">
@@ -889,7 +1086,7 @@
                 </div>
             </section>
 
-            <!-- TAB 6: BLIND DATE IDEA GENERATOR -->
+            <!-- SECTION 5: DATE IDEAS GENERATOR -->
             <section id="tab-spinner" class="tab-panel hidden" aria-labelledby="spin-hero-title">
                 <div style="text-align: center; max-width: 720px; margin: 0 auto 24px auto;">
                     <span id="spin-badge" style="display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--accent-badge-bg); color: var(--accent-badge-text); margin-bottom: 12px;"></span>
@@ -897,7 +1094,7 @@
                     <p id="spin-hero-desc" style="margin: 0; font-size: 0.98rem; color: var(--text-secondary);"></p>
                 </div>
 
-                <div class="surface-card" style="max-width: 900px; margin: 0 auto 24px auto; padding: 24px;">
+                <div class="surface-card" style="max-width: 920px; margin: 0 auto 24px auto; padding: 22px;">
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
                         <div>
                             <span id="filter-budget-label" style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;"></span>
@@ -919,10 +1116,10 @@
                     </div>
                 </div>
 
-                <div id="spun-idea-spotlight" class="hidden" style="max-width: 820px; margin: 0 auto 24px auto;">
-                    <div class="surface-card" style="padding: 24px; border-color: var(--accent-primary);">
+                <div id="spun-idea-spotlight" class="hidden" style="max-width: 840px; margin: 0 auto 24px auto;">
+                    <div class="surface-card" style="padding: 22px; border-color: var(--accent-primary);">
                         <span id="spotlight-badge" style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: var(--accent-badge-bg); color: var(--accent-badge-text); margin-bottom: 10px;"></span>
-                        <h3 id="spotlight-title" class="font-serif" style="margin: 0 0 8px 0; font-size: 1.45rem; font-weight: 700;"></h3>
+                        <h3 id="spotlight-title" class="font-serif" style="margin: 0 0 8px 0; font-size: 1.4rem; font-weight: 700;"></h3>
                         <p id="spotlight-desc" style="margin: 0 0 12px 0; font-size: 0.92rem; color: var(--text-secondary);"></p>
                         <div style="background: var(--bg-subtle); padding: 12px; border-radius: 14px; border: 1px solid var(--border-subtle); margin-bottom: 14px; font-size: 0.85rem;">
                             <strong id="spotlight-why-prefix"></strong>
@@ -938,12 +1135,40 @@
                 <div id="date-ideas-grid" class="grid-2"></div>
             </section>
 
+            <!-- =====================================================================
+                 CONTACT US CORNER BLOCK (Main View Corner + Drawer / Footer Link)
+                 Shows 12345678, one-click copy button, and explicit bilingual note
+                 that it is not a real number and nobody will pick up.
+                 ===================================================================== -->
+            <div id="contact-us-corner-wrap" style="margin-top: 28px; display: flex; justify-content: flex-end; width: 100%;">
+                <aside id="contact-us-corner" class="contact-corner-card" aria-labelledby="contact-corner-title">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+                        <span id="contact-corner-badge" style="padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: var(--accent-badge-bg); color: var(--accent-badge-text);"></span>
+                        <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">☎️ 12345678</span>
+                    </div>
+
+                    <h2 id="contact-corner-title" class="font-serif" style="margin: 0 0 10px 0; font-size: 1.1rem; font-weight: 700;"></h2>
+
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
+                        <div class="contact-number-pill" aria-label="Phone number 12345678">
+                            <span aria-hidden="true">📞</span>
+                            <span>12345678</span>
+                        </div>
+                        <button type="button" id="contact-copy-btn" onclick="copyContactNumber()" class="wcag-btn btn-secondary" style="padding: 8px 14px; font-size: 0.8rem;"></button>
+                    </div>
+
+                    <p id="contact-disclaimer-primary" style="margin: 0 0 6px 0; font-size: 0.85rem; font-weight: 700; color: var(--accent-primary);"></p>
+                    <p id="contact-disclaimer-bilingual" style="margin: 0; font-size: 0.8rem; color: var(--text-secondary);"></p>
+                    <div id="contact-copy-status" class="status-banner success hidden" role="status" style="margin-top: 10px; padding: 8px 12px; font-size: 0.78rem;"></div>
+                </aside>
+            </div>
+
         </main>
 
         <!-- =====================================================================
-             PERSISTENT ALWAYS-ACCESSIBLE BOTTOM MINI SURVEY (#bottom-survey-dock)
+             PERSISTENT BOTTOM 6-EMOJI MINI SURVEY (#bottom-survey-dock)
              ===================================================================== -->
-        <div id="bottom-survey-dock" style="position: fixed; bottom: 14px; left: 0; right: 0; z-index: 50; padding: 0 12px; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;">
+        <div id="bottom-survey-dock" style="position: fixed; bottom: 14px; left: 0; right: 0; z-index: 60; padding: 0 12px; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;">
             <button type="button" id="survey-floating-btn" onclick="openMiniSurvey()" aria-expanded="false" class="hidden wcag-btn btn-secondary" style="pointer-events: auto; padding: 10px 16px; border-radius: 999px; font-size: 0.82rem; box-shadow: var(--shadow-card);">
                 <span id="survey-pill-emoji" aria-hidden="true">💌</span>
                 <span id="survey-trigger-label">Болзох хүнээ олсон уу?</span>
@@ -995,21 +1220,24 @@
         <!-- =====================================================================
              LANDMARK FOOTER
              ===================================================================== -->
-        <footer style="position: relative; z-index: 10; background: var(--bg-surface); border-top: 1px solid var(--border-subtle); padding: 24px 0 175px 0; margin-top: 24px;">
+        <footer style="position: relative; z-index: 10; background: var(--bg-surface); border-top: 1px solid var(--border-subtle); padding: 24px 0 180px 0; margin-top: 24px;">
             <div class="container-max" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 0.8rem; color: var(--text-muted);">
                 <div>
                     <strong id="footer-brand" class="font-serif" style="color: var(--accent-primary); font-size: 0.95rem;"></strong>
                     <span> • </span>
                     <span id="footer-tagline"></span>
                 </div>
-                <p id="footer-safety" style="margin: 0;"></p>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+                    <button type="button" onclick="jumpToContactCorner()" id="footer-contact-link" class="wcag-btn btn-secondary" style="padding: 6px 12px; min-height: 38px; font-size: 0.78rem;"></button>
+                    <p id="footer-safety" style="margin: 0;"></p>
+                </div>
             </div>
         </footer>
     </div>
 
     <script>
         /* =====================================================================
-           SUPABASE CLIENT CONFIGURATION (PUBLIC PUBLISHABLE KEY ONLY)
+           SUPABASE CLIENT CONFIGURATION
            ===================================================================== */
         const SUPABASE_URL = "https://xecrwoldxbrlyavrwqde.supabase.co";
         const SUPABASE_PUBLISHABLE_KEY = "YOUR_PUBLISHABLE_KEY_HERE";
@@ -1081,6 +1309,8 @@
         let eyeComfortEnabled = false;
         let selectedSurveyScore = null;
         let selectedSurveyEmoji = "💌";
+        let activeDrawerName = null;
+        let drawerReturnFocusEl = null;
 
         const ZODIAC_OPTIONS = [
             { value: "", label: { mn: "Сонгохгүй байх (Заавал биш)", en: "Optional / Skip" } },
@@ -1102,25 +1332,38 @@
         const UI_TEXT = {
             mn: {
                 skipToMain: "Үндсэн агуулга руу алгасах",
-                brandTitle: "Оч & Учрал",
-                brandSub: "Сохор Болзоо & Зөвлөгөө",
-                navMatchmaker: "✨ Сохор болзоо",
-                navProfile: "🪪 Профайл & Нэвтрэлт",
-                navChatbot: "💬 Зөвлөх Чатбот",
-                navAdvice: "📖 Зөвлөгөө & Хөтөч",
-                navIcebreakers: "🃏 Яриа эхлүүлэгч",
-                navSpinner: "🎡 Болзооны санаа",
-                langBtn: "МОН / EN",
-                a11yBtn: "Хүртээмж",
+                brandTitle: "Spark & Serendipity | Оч & Учрал",
+                headerProfile: "Профайл",
+                headerMenu: "Цэс",
+                headerA11y: "Хүртээмж",
+                closeDrawerBtn: "Хаах",
+                mainDrawerTitle: "Үндсэн цэс",
+                mainDrawerSubtitle: "Аппын үндсэн хэсгүүд",
+                secMatchmaker: "✨ Сохор болзоо (Blind Date Matchmaker)",
+                secChatbot: "💬 Зөвлөгөө & Чатбот (Dating Advice & Chatbot)",
+                secIcebreakers: "🃏 Яриа эхлүүлэгч (Icebreaker Deck)",
+                secSpinner: "🎡 Болзооны санаа (Date Ideas)",
+                secLiveChat: "💌 Болзооны шууд чат (Live Date Chat)",
+                secContact: "📞 Холбоо барих булан (Contact Us • 12345678)",
+                a11yDrawerTitle: "Хүртээмжийн тохиргоо",
+                a11yDrawerDesc: "Гэрэл мэдрэг & WCAG 2.2 тохируулга",
+                a11yLangLabel: "Хэл / Language",
+                a11yThemeHeading: "Өнгөний горим",
                 themeDark: "Шөнө",
                 themeLight: "Өдөр",
-                a11yTitle: "👁️ Нүд хамгаалах & Гэрэл мэдрэг хүртээмжийн тохиргоо",
-                a11yDesc: "Дэлгэцийн гэрэлтүүлэг, контраст болон хөдөлгөөнийг өөрийн нүдэнд эвтэйхнээр тохируулна уу.",
-                brightnessLabel: "☀️ Гэрэлтүүлэг",
-                contrastLabel: "◐ Контраст",
-                eyeComfortLabel: "Зөөлөн хараа",
-                calmMotionLabel: "Тайван хөдөлгөөн",
-                a11yReset: "↺ Анхны төлөв",
+                brightnessLabel: "☀️ Гэрэлтүүлэг (50%–115%)",
+                contrastLabel: "◐ Контраст (65%–130%)",
+                eyeComfortLabel: "Зөөлөн хараа (Soft Eye-Comfort)",
+                calmMotionLabel: "Тайван хөдөлгөөн (Calm Motion)",
+                a11yReset: "↺ Анхны төлөв рүү буцаах",
+
+                contactBadge: "Холбоо барих булан • Contact Us",
+                contactTitle: "Бидэнтэй холбогдох (Contact Us)",
+                contactCopyBtn: "📋 Дугаар хуулах (12345678)",
+                contactCopiedMsg: "12345678 дугаар хуулагдлаа — гэхдээ би утсаа авахгүй, жинхэнэ дугаар биш шүү!",
+                contactDisclaimerPrimary: "Би утсаа авахгүй — энэ бол жинхэнэ дугаар биш.",
+                contactDisclaimerBilingual: "I won't pick up — this is not a real number. (Зөвхөн үлгэр жишээ / демо дугаар)",
+                footerContactLink: "📞 Холбоо барих (12345678)",
 
                 mmBadge: "✨ Эцэс төгсгөлгүй зураг гүйлгэхээ түр азна",
                 mmTitle: `Сохор Болзооны Санаагаар <span style="font-style: italic; color: var(--accent-primary);">Шинэ Хүнтэй Учир</span>`,
@@ -1144,7 +1387,7 @@
                 confirmedHeading: (name) => `Та болон ${name} болзохоор боллоо!`,
                 codewordPrefix: "Уулзах газраа бие биенээ таних нууц кодын үг: ",
                 copyInviteBtn: "📋 Болзооны урилга хуулах",
-                lobbyTitle: "💬 Болзооны шууд чат",
+                lobbyTitle: "💬 Болзооны шууд чат (Live Date Chat)",
                 chatSyncLocal: "Локал / Шинэчлэх бэлэн",
                 chatSyncLive: "Supabase Realtime холбогдсон",
                 retakeQuiz: "Тест дахин өгөх",
@@ -1188,16 +1431,11 @@
                 netTitle: "Амьдрал дээрх зөвлөгөөнүүд",
                 netShuffle: "Солих",
                 netFooter: "Онлайн хэлэлцүүлэг болон залуусын бодит туршлагаас түүвэрлэв.",
-
-                advBadge: "Хиймэл жүжиггүй • Өөртөө итгэлтэй харилцаа",
-                advTitle: `Орчин Үеийн Болзооны <span style="font-style: italic; color: var(--accent-primary);">Зөвлөгөө &amp; Хөтөч</span>`,
-                advDesc: "Сохор болзоонд бэлдэх, ойлгомжгүй дохиог тайлах, дулаан харилцаа үүсгэхэд туслах практик зөвлөмжүүд.",
                 decBadgeTop: "🔍 Нөхцөл байдал тайлагч",
                 decHeading: "Ямар нэг эргэлзээтэй үе тулгараад байна уу?",
                 decSub: "Доорх түгээмэл нөхцөл байдлаас сонгоод зөвлөгөө болон хуулаад илгээхэд бэлэн зурвасын загвар аваарай.",
                 decScriptLabel: "💬 Хуулаад илгээх загвар",
                 decCopyBtn: "📋 Хуулах",
-                advPlaybooksHeading: "Сэдэвчилсэн зөвлөмжүүд",
                 readTips: "Гол зөвлөмжүүдийг унших ↓",
                 hideTips: "Хураах ↑",
 
@@ -1233,31 +1471,44 @@
                 surveyChangeRating: "Үнэлгээ өөрчлөх",
                 surveyDoneMinimize: "Хураах",
 
-                footerBrand: "Оч & Учрал",
+                footerBrand: "Spark & Serendipity | Оч & Учрал",
                 footerTagline: "Чин сэтгэлийн сохор болзоо & Бодит зөвлөгөө",
                 footerSafety: "Бодит амьдрал дээрх анхны уулзалтаа үргэлж олон нийтийн газар товлож байгаарай!"
             },
             en: {
                 skipToMain: "Skip to main content",
-                brandTitle: "Spark & Serendipity",
-                brandSub: "Blind Dates & Real Advice",
-                navMatchmaker: "✨ Blind Date",
-                navProfile: "🪪 Profile & Auth",
-                navChatbot: "💬 Advice Chatbot",
-                navAdvice: "📖 Guides & Scripts",
-                navIcebreakers: "🃏 Icebreakers",
-                navSpinner: "🎡 Date Ideas",
-                langBtn: "EN / МОН",
-                a11yBtn: "Accessibility",
+                brandTitle: "Spark & Serendipity | Оч & Учрал",
+                headerProfile: "Profile",
+                headerMenu: "Menu",
+                headerA11y: "Accessibility",
+                closeDrawerBtn: "Close",
+                mainDrawerTitle: "Main Menu",
+                mainDrawerSubtitle: "Core app sections",
+                secMatchmaker: "✨ Blind Date Matchmaker",
+                secChatbot: "💬 Dating Advice & Chatbot",
+                secIcebreakers: "🃏 Icebreaker Deck",
+                secSpinner: "🎡 Date Ideas",
+                secLiveChat: "💌 Live Date Chat",
+                secContact: "📞 Contact Us Corner (12345678)",
+                a11yDrawerTitle: "Accessibility",
+                a11yDrawerDesc: "Photosensitive & WCAG 2.2 settings",
+                a11yLangLabel: "Language / Хэл",
+                a11yThemeHeading: "Color Mode",
                 themeDark: "Dark",
                 themeLight: "Light",
-                a11yTitle: "👁️ Photosensitive & Visual Comfort Controls",
-                a11yDesc: "Adjust brightness, contrast, soft eye comfort, and motion sensitivity for visual comfort.",
-                brightnessLabel: "☀️ Brightness",
-                contrastLabel: "◐ Contrast",
-                eyeComfortLabel: "Soft Comfort",
+                brightnessLabel: "☀️ Brightness (50%–115%)",
+                contrastLabel: "◐ Contrast (65%–130%)",
+                eyeComfortLabel: "Soft Eye-Comfort",
                 calmMotionLabel: "Calm Motion",
-                a11yReset: "↺ Reset",
+                a11yReset: "↺ Reset Accessibility",
+
+                contactBadge: "Contact Us Corner • Холбоо барих",
+                contactTitle: "Contact Us",
+                contactCopyBtn: "📋 Copy 12345678",
+                contactCopiedMsg: "Copied 12345678 — reminder: I won't pick up, it's not a real number!",
+                contactDisclaimerPrimary: "I won't pick up — this is not a real number.",
+                contactDisclaimerBilingual: "Би утсаа авахгүй — энэ бол жинхэнэ дугаар биш. (Placeholder / fictional line)",
+                footerContactLink: "📞 Contact Us (12345678)",
 
                 mmBadge: "✨ Pause the endless swiping",
                 mmTitle: `Meet Someone Real Through a <span style="font-style: italic; color: var(--accent-primary);">Blind Date Idea</span>`,
@@ -1325,16 +1576,11 @@
                 netTitle: "Crowd-Sourced Wisdom",
                 netShuffle: "Shuffle",
                 netFooter: "Curated from real dating threads, community stories, and lessons learned.",
-
-                advBadge: "Zero Games • Genuine Connection",
-                advTitle: `Modern Dating <span style="font-style: italic; color: var(--accent-primary);">Advice &amp; Playbooks</span>`,
-                advDesc: "Practical guidance for preparing for blind dates, decoding mixed signals, and building authentic chemistry.",
                 decBadgeTop: "🔍 Quick Situation Decoder",
                 decHeading: "Stuck in a dating dilemma?",
                 decSub: "Pick a common scenario below for instant perspective and a copy-paste text script.",
                 decScriptLabel: "💬 Copy-Paste Text Script",
                 decCopyBtn: "📋 Copy Script",
-                advPlaybooksHeading: "Curated Advice Playbooks",
                 readTips: "Read Key Takeaways ↓",
                 hideTips: "Hide Takeaways ↑",
 
@@ -1370,7 +1616,7 @@
                 surveyChangeRating: "Change rating",
                 surveyDoneMinimize: "Minimize",
 
-                footerBrand: "Spark & Serendipity",
+                footerBrand: "Spark & Serendipity | Оч & Учрал",
                 footerTagline: "Intentional Blind Dates & Real Advice",
                 footerSafety: "Always meet in a public spot for your first in-person date!"
             }
@@ -1387,7 +1633,7 @@
                     { value: "chill", icon: "🕯️", label: { mn: "Нам гүм & Тухтай — Номын дэлгүүр, пянзны булан эсвэл халуун цай", en: "Slow & Cozy — Bookstore browsing, vinyl corner, or hot tea" } },
                     { value: "foodie", icon: "🥟", label: { mn: "Амттан & Хоолны аялал — Шинэ ресторан эсвэл нууцлаг коктейль бар", en: "Culinary Explorer — Trying a new noodle spot or hidden lounge" } },
                     { value: "creative", icon: "✨", label: { mn: "Бүтээлч & Хөгжилтэй — Ваар урлал, арт галерей эсвэл ширээний тоглоом", en: "Playful & Artsy — Pottery painting, art gallery, or board games" } },
-                    { value: "adventurous", icon: "⚡", label: { mn: "Цэвэр агаар & Алхалт — Зайсангийн орой эсвэл цэцэрлэгт хүрээлэн", en: "Fresh Air & Scenic — Golden hour park walk or scenic viewpoint" } }
+                    { value: "adventurous", icon: "⚡", label: { mn: "Цэвэр агаар & Алхалт — Цэцэрлэгт хүрээлэн эсвэл байгалийн үзэмж", en: "Fresh Air & Scenic — Golden hour park walk or scenic viewpoint" } }
                 ]
             },
             {
@@ -1449,12 +1695,12 @@
                 },
                 dateTitle: { mn: "Номын дэлгүүрийн нууц сонголт & Халуун кофе", en: "Bookstore Mystery Swap & Hot Coffee" },
                 dateDesc: {
-                    mn: "Сүхбаатарын талбайн ойролцоох номын дэлгүүрт уулзаж, бие биедээ тохирох ном сонгоод хажуугийн кофе шопт ярилцана.",
-                    en: "Meet near Sukhbaatar Square, pick one book for each other, and swap thoughts over coffee next door."
+                    mn: "Хотын төвийн номын дэлгүүрт уулзаж, бие биедээ тохирох ном сонгоод хажуугийн кофе шопт ярилцана.",
+                    en: "Meet downtown, pick one book for each other, and swap thoughts over coffee next door."
                 },
                 dateTime: { mn: "🗓️ Баасан гараг • 18:30", en: "🗓️ Friday • 6:30 PM" },
                 dateVibe: { mn: "✨ Сандралгүй • 90 минут", en: "✨ Zero Pressure • 90 mins" },
-                codeword: { mn: "Үдшийн Улаанбаатар", en: "Midnight Paperbacks" },
+                codeword: { mn: "Үдшийн Ном", en: "Midnight Paperbacks" },
                 opener: {
                     mn: "Сайн уу! Баасан гарагт бэлэн үү? Би номыг хавтсаар нь их дүгнэдэг шүү 👀📚",
                     en: "Hey! Ready for Friday? Full disclosure: I definitely judge books by their cover art 👀📚"
@@ -1554,8 +1800,8 @@
                 },
                 dateTitle: { mn: "Нар жаргах үеийн цэцэрлэгт хүрээлэнгийн алхалт", en: "Golden Hour Park Walk & Hot Cocoa" },
                 dateDesc: {
-                    mn: "Үндэсний цэцэрлэгт хүрээлэнгийн үүдний кофе шопт уулзаж, халуун уух зүйлтэй алхана.",
-                    en: "Meet near the National Park entrance, pick up warm drinks, and take a calm walk."
+                    mn: "Цэцэрлэгт хүрээлэнгийн үүдний кофе шопт уулзаж, халуун уух зүйлтэй алхана.",
+                    en: "Meet near the park entrance, pick up warm drinks, and take a calm walk."
                 },
                 dateTime: { mn: "🗓️ Ням гараг • 17:15", en: "🗓️ Sunday • 5:15 PM" },
                 dateVibe: { mn: "🌅 Цэвэр агаар • 75 минут", en: "🌅 Breezy & Easy • 75 mins" },
@@ -1645,7 +1891,7 @@
                 }
             },
             {
-                handle: "@tuvshin_97 • UB Coffee Club",
+                handle: "@tuvshin_97 • Coffee Club",
                 tag: { mn: "Ярианы нууц", en: "Conversation Tip" },
                 quote: {
                     mn: "“'Юу хийдэг вэ?' гэхээс илүү 'Сүүлийн үед чамайг хамгийн их догдлуулж байгаа зүйл юу вэ?' гэж асуухад яриа шууд амь ордог.”",
@@ -1753,27 +1999,6 @@
             },
             {
                 id: 2,
-                category: "texting",
-                catLabel: { mn: "Мессеж бичих", en: "Texting" },
-                readTime: { mn: "3 мин", en: "3 min" },
-                title: { mn: "Энгийн бөгөөд тодорхой харилцаа", en: "Clear, Low-Stress Messaging" },
-                summary: {
-                    mn: "Урт эргэлзээний оронд дулаахан, тодорхой зурвас бичих нь хоёр талд аль алинд нь амар байдаг.",
-                    en: "Warm, straightforward messages beat mind games and keep planning effortless for both people."
-                },
-                tips: {
-                    mn: [
-                        "Хэт олон асуулт зэрэгцүүлэлгүй нэг сонирхолтой сэдвээр ярилцаарай.",
-                        "Уулзах өдөр, цагийг тодорхой хэлэхэд харилцаа илүү ойлгомжтой болдог."
-                    ],
-                    en: [
-                        "Focus on one engaging topic at a time rather than stacking questions.",
-                        "Suggesting a clear time and place makes planning smooth."
-                    ]
-                }
-            },
-            {
-                id: 3,
                 category: "confidence",
                 catLabel: { mn: "Өөртөө итгэх", en: "Confidence" },
                 readTime: { mn: "3 мин", en: "3 min" },
@@ -1790,27 +2015,6 @@
                     en: [
                         "Let small awkward moments pass lightly without over-analyzing.",
                         "Share what stood out to you in what they said."
-                    ]
-                }
-            },
-            {
-                id: 4,
-                category: "long-term",
-                catLabel: { mn: "Урт хугацааны харилцаа", en: "Long-Term Spark" },
-                readTime: { mn: "4 мин", en: "4 min" },
-                title: { mn: "Хүндлэл ба Тогтвортой дулаан уур амьсгал", en: "Respect and Steady Warmth" },
-                summary: {
-                    mn: "Удаан хугацааны харилцаа нь сэтгэл хөдлөлийн савлагаанаас илүү харилцан хүндлэл, тодорхой байдал дээр тогтдог.",
-                    en: "Lasting connection grows from mutual respect, kindness, and clear communication rather than constant drama."
-                },
-                tips: {
-                    mn: [
-                        "Үйлчилгээний ажилтнууд болон бусдад хэрхэн хандаж байгааг анзаараарай.",
-                        "Хамт байхад өөрийнхөөрөө байж чадаж байгаа эсэхээ мэдрээрэй."
-                    ],
-                    en: [
-                        "Notice how they treat servers and people around them.",
-                        "Pay attention to whether you feel comfortable being yourself."
                     ]
                 }
             }
@@ -1988,9 +2192,33 @@
                 document.execCommand("copy");
                 document.body.removeChild(ta);
                 announceLive(currentLang === "mn" ? "Хуулагдлаа" : "Copied to clipboard");
+                return true;
             } catch (_err) {
                 announceLive(currentLang === "mn" ? "Хуулах боломжгүй байна" : "Unable to copy");
+                return false;
             }
+        }
+
+        function copyContactNumber() {
+            const ok = copyToClipboard("12345678");
+            const statusEl = document.getElementById("contact-copy-status");
+            if (statusEl) {
+                statusEl.classList.remove("hidden");
+                statusEl.textContent = ok
+                    ? UI_TEXT[currentLang].contactCopiedMsg
+                    : (currentLang === "mn" ? "12345678 — би утсаа авахгүй, жинхэнэ дугаар биш." : "12345678 — I won't pick up, not a real number.");
+            }
+        }
+
+        function jumpToContactCorner() {
+            closeAllDrawers(false);
+            const corner = document.getElementById("contact-us-corner");
+            if (corner) {
+                corner.scrollIntoView({ behavior: calmMotionEnabled ? "auto" : "smooth", block: "nearest" });
+                const copyBtn = document.getElementById("contact-copy-btn");
+                if (copyBtn) setTimeout(() => copyBtn.focus(), 80);
+            }
+            announceLive(UI_TEXT[currentLang].contactDisclaimerPrimary);
         }
 
         function setFeedbackBanner(id, message, type = "neutral") {
@@ -2001,6 +2229,149 @@
             if (type === "error") el.classList.add("error");
             el.textContent = message;
         }
+
+        /* =====================================================================
+           SEPARATE SIDE DRAWERS: MAIN MENU DRAWER & ACCESSIBILITY DRAWER
+           ===================================================================== */
+        function openMainMenuDrawer() {
+            drawerReturnFocusEl = document.activeElement;
+            activeDrawerName = "main";
+
+            const mainDrawer = document.getElementById("main-menu-drawer");
+            const a11yDrawer = document.getElementById("accessibility-drawer");
+            const backdrop = document.getElementById("drawer-backdrop");
+
+            a11yDrawer.classList.remove("open");
+            a11yDrawer.setAttribute("aria-hidden", "true");
+            document.getElementById("header-a11y-btn").setAttribute("aria-expanded", "false");
+
+            mainDrawer.classList.add("open");
+            mainDrawer.setAttribute("aria-hidden", "false");
+            backdrop.classList.add("open");
+            backdrop.setAttribute("aria-hidden", "false");
+            document.getElementById("header-menu-btn").setAttribute("aria-expanded", "true");
+
+            syncMainDrawerStates();
+            setTimeout(() => {
+                document.getElementById("main-drawer-close-btn").focus();
+            }, 30);
+            announceLive(UI_TEXT[currentLang].mainDrawerTitle);
+        }
+
+        function openAccessibilityDrawer() {
+            drawerReturnFocusEl = document.activeElement;
+            activeDrawerName = "a11y";
+
+            const mainDrawer = document.getElementById("main-menu-drawer");
+            const a11yDrawer = document.getElementById("accessibility-drawer");
+            const backdrop = document.getElementById("drawer-backdrop");
+
+            mainDrawer.classList.remove("open");
+            mainDrawer.setAttribute("aria-hidden", "true");
+            document.getElementById("header-menu-btn").setAttribute("aria-expanded", "false");
+
+            a11yDrawer.classList.add("open");
+            a11yDrawer.setAttribute("aria-hidden", "false");
+            backdrop.classList.add("open");
+            backdrop.setAttribute("aria-hidden", "false");
+            document.getElementById("header-a11y-btn").setAttribute("aria-expanded", "true");
+
+            setTimeout(() => {
+                document.getElementById("a11y-drawer-close-btn").focus();
+            }, 30);
+            announceLive(UI_TEXT[currentLang].a11yDrawerTitle);
+        }
+
+        function closeAllDrawers(restoreFocus = false) {
+            const mainDrawer = document.getElementById("main-menu-drawer");
+            const a11yDrawer = document.getElementById("accessibility-drawer");
+            const backdrop = document.getElementById("drawer-backdrop");
+
+            mainDrawer.classList.remove("open");
+            mainDrawer.setAttribute("aria-hidden", "true");
+            a11yDrawer.classList.remove("open");
+            a11yDrawer.setAttribute("aria-hidden", "true");
+            backdrop.classList.remove("open");
+            backdrop.setAttribute("aria-hidden", "true");
+
+            document.getElementById("header-menu-btn").setAttribute("aria-expanded", "false");
+            document.getElementById("header-a11y-btn").setAttribute("aria-expanded", "false");
+            activeDrawerName = null;
+
+            if (restoreFocus && drawerReturnFocusEl && typeof drawerReturnFocusEl.focus === "function") {
+                drawerReturnFocusEl.focus();
+            }
+        }
+
+        function syncMainDrawerStates() {
+            const ids = ["matchmaker", "chatbot", "icebreakers", "spinner"];
+            ids.forEach(id => {
+                const btn = document.getElementById(`drawer-sec-${id}`);
+                if (!btn) return;
+                const isActive = activeTab === id;
+                btn.setAttribute("aria-pressed", String(isActive));
+                btn.classList.toggle("btn-primary", isActive);
+                btn.classList.toggle("btn-secondary", !isActive);
+            });
+            const liveBtn = document.getElementById("drawer-sec-livechat");
+            if (liveBtn) {
+                liveBtn.setAttribute("aria-pressed", "false");
+                liveBtn.classList.remove("btn-primary");
+                liveBtn.classList.add("btn-secondary");
+            }
+        }
+
+        function selectMainSection(sectionName) {
+            closeAllDrawers(false);
+            switchSection(sectionName);
+        }
+
+        function openLiveDateChatSection() {
+            closeAllDrawers(false);
+            switchSection("matchmaker");
+            document.getElementById("match-result-container").classList.remove("hidden");
+            displayPersona(PERSONAS[currentPersonaIndex], isMatchAccepted);
+            setTimeout(() => {
+                const chatBox = document.getElementById("live-date-chat-box");
+                if (chatBox) chatBox.scrollIntoView({ behavior: calmMotionEnabled ? "auto" : "smooth", block: "center" });
+                const chatInput = document.getElementById("chat-input");
+                if (chatInput) chatInput.focus();
+            }, 60);
+            announceLive(UI_TEXT[currentLang].secLiveChat);
+        }
+
+        function openProfileSection() {
+            closeAllDrawers(false);
+            switchSection("profile");
+            const nameInput = document.getElementById("profile-display-name");
+            if (nameInput) nameInput.focus();
+        }
+
+        function switchSection(sectionName) {
+            activeTab = sectionName;
+            const allSections = ["matchmaker", "profile", "chatbot", "icebreakers", "spinner"];
+            allSections.forEach(sec => {
+                const el = document.getElementById(`tab-${sec}`);
+                if (el) el.classList.toggle("hidden", sec !== sectionName);
+            });
+
+            const profileBtn = document.getElementById("header-profile-btn");
+            if (profileBtn) {
+                const isProf = sectionName === "profile";
+                profileBtn.setAttribute("aria-pressed", String(isProf));
+                profileBtn.classList.toggle("btn-primary", isProf);
+                profileBtn.classList.toggle("btn-secondary", !isProf);
+            }
+
+            syncMainDrawerStates();
+            announceLive(sectionName);
+        }
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && activeDrawerName) {
+                closeAllDrawers(true);
+            }
+        });
 
         /* =====================================================================
            THEME & PHOTOSENSITIVE ACCESSIBILITY CONTROLS
@@ -2022,19 +2393,6 @@
             const t = UI_TEXT[currentLang];
             document.getElementById("theme-icon").textContent = isDark ? "☀️" : "🌙";
             document.getElementById("theme-btn-label").textContent = isDark ? t.themeLight : t.themeDark;
-        }
-
-        function toggleAccessibilityPanel() {
-            const panel = document.getElementById("accessibility-panel");
-            const btn = document.getElementById("a11y-toggle-btn");
-            const willOpen = panel.classList.contains("hidden");
-            panel.classList.toggle("hidden", !willOpen);
-            btn.setAttribute("aria-expanded", String(willOpen));
-            announceLive(
-                currentLang === "mn"
-                    ? (willOpen ? "Хүртээмжийн тохиргоо нээгдлээ" : "Хүртээмжийн тохиргоо хаагдлаа")
-                    : (willOpen ? "Accessibility panel opened" : "Accessibility panel closed")
-            );
         }
 
         function updateBrightness(val) {
@@ -2123,31 +2481,41 @@
 
             document.getElementById("skip-to-main").textContent = t.skipToMain;
             document.getElementById("brand-title").textContent = t.brandTitle;
-            document.getElementById("brand-subtitle").textContent = t.brandSub;
-            document.getElementById("lang-toggle-btn").textContent = t.langBtn;
-            document.getElementById("a11y-btn-label").textContent = t.a11yBtn;
-            updateThemeButtonLabel();
-            updateAuthBadge();
+            document.getElementById("header-profile-label").textContent = t.headerProfile;
+            document.getElementById("header-menu-label").textContent = t.headerMenu;
+            document.getElementById("header-a11y-label").textContent = t.headerA11y;
 
-            const tabMap = {
-                matchmaker: t.navMatchmaker,
-                profile: t.navProfile,
-                chatbot: t.navChatbot,
-                advice: t.navAdvice,
-                icebreakers: t.navIcebreakers,
-                spinner: t.navSpinner
-            };
-            Object.entries(tabMap).forEach(([key, label]) => {
-                document.getElementById(`nav-${key}`).textContent = label;
-            });
+            document.getElementById("main-drawer-title").textContent = t.mainDrawerTitle;
+            document.getElementById("main-drawer-subtitle").textContent = t.mainDrawerSubtitle;
+            document.getElementById("main-drawer-close-btn").textContent = `✕ ${t.closeDrawerBtn}`;
+            document.getElementById("drawer-sec-matchmaker").textContent = t.secMatchmaker;
+            document.getElementById("drawer-sec-chatbot").textContent = t.secChatbot;
+            document.getElementById("drawer-sec-icebreakers").textContent = t.secIcebreakers;
+            document.getElementById("drawer-sec-spinner").textContent = t.secSpinner;
+            document.getElementById("drawer-sec-livechat").textContent = t.secLiveChat;
+            document.getElementById("drawer-sec-contact").textContent = t.secContact;
 
-            document.getElementById("a11y-panel-title").textContent = t.a11yTitle;
-            document.getElementById("a11y-panel-desc").textContent = t.a11yDesc;
+            document.getElementById("a11y-drawer-title").textContent = t.a11yDrawerTitle;
+            document.getElementById("a11y-drawer-desc").textContent = t.a11yDrawerDesc;
+            document.getElementById("a11y-drawer-close-btn").textContent = `✕ ${t.closeDrawerBtn}`;
+            document.getElementById("a11y-lang-label").textContent = t.a11yLangLabel;
+            document.getElementById("a11y-theme-heading").textContent = t.a11yThemeHeading;
             document.getElementById("brightness-label").textContent = t.brightnessLabel;
             document.getElementById("contrast-label").textContent = t.contrastLabel;
             document.getElementById("eye-comfort-label").textContent = t.eyeComfortLabel;
             document.getElementById("calm-motion-label").textContent = t.calmMotionLabel;
             document.getElementById("a11y-reset-btn").textContent = t.a11yReset;
+
+            // Contact Us Corner
+            document.getElementById("contact-corner-badge").textContent = t.contactBadge;
+            document.getElementById("contact-corner-title").textContent = t.contactTitle;
+            document.getElementById("contact-copy-btn").textContent = t.contactCopyBtn;
+            document.getElementById("contact-disclaimer-primary").textContent = t.contactDisclaimerPrimary;
+            document.getElementById("contact-disclaimer-bilingual").textContent = t.contactDisclaimerBilingual;
+            document.getElementById("footer-contact-link").textContent = t.footerContactLink;
+
+            updateThemeButtonLabel();
+            updateAuthBadge();
 
             // Matchmaker
             document.getElementById("mm-badge").textContent = t.mmBadge;
@@ -2203,7 +2571,7 @@
             document.getElementById("profile-save-btn").textContent = t.profileSaveBtn;
             populateZodiacSelect();
 
-            // Chatbot
+            // Chatbot & Advice
             document.getElementById("bot-badge").textContent = t.botBadge;
             document.getElementById("bot-hero-title").innerHTML = t.botTitle;
             document.getElementById("bot-hero-desc").textContent = t.botDesc;
@@ -2218,23 +2586,16 @@
             document.getElementById("net-wisdom-title").textContent = t.netTitle;
             document.getElementById("net-shuffle-label").textContent = t.netShuffle;
             document.getElementById("net-wisdom-footer").textContent = t.netFooter;
-
-            renderBotQuickChips();
-            renderBotHistory();
-            renderInternetStories();
-
-            // Advice
-            document.getElementById("adv-badge").textContent = t.advBadge;
-            document.getElementById("adv-hero-title").innerHTML = t.advTitle;
-            document.getElementById("adv-hero-desc").textContent = t.advDesc;
             document.getElementById("dec-badge-top").textContent = t.decBadgeTop;
             document.getElementById("dec-heading").textContent = t.decHeading;
             document.getElementById("dec-sub").textContent = t.decSub;
             document.getElementById("dec-script-label").textContent = t.decScriptLabel;
             document.getElementById("dec-copy-btn").textContent = t.decCopyBtn;
-            document.getElementById("adv-playbooks-heading").textContent = t.advPlaybooksHeading;
+
+            renderBotQuickChips();
+            renderBotHistory();
+            renderInternetStories();
             renderScenarios();
-            renderAdviceFilters();
             renderAdviceCards();
 
             // Icebreakers
@@ -2278,28 +2639,6 @@
             document.getElementById("footer-brand").textContent = t.footerBrand;
             document.getElementById("footer-tagline").textContent = t.footerTagline;
             document.getElementById("footer-safety").textContent = t.footerSafety;
-        }
-
-        /* =====================================================================
-           TAB NAVIGATION
-           ===================================================================== */
-        function switchTab(tabName) {
-            activeTab = tabName;
-            const tabs = ["matchmaker", "profile", "chatbot", "advice", "icebreakers", "spinner"];
-
-            tabs.forEach(t => {
-                const panel = document.getElementById(`tab-${t}`);
-                const navBtn = document.getElementById(`nav-${t}`);
-                const isSelected = t === tabName;
-
-                panel.classList.toggle("hidden", !isSelected);
-                navBtn.setAttribute("aria-pressed", String(isSelected));
-                navBtn.classList.toggle("btn-primary", isSelected);
-                navBtn.classList.toggle("btn-secondary", !isSelected);
-            });
-
-            const label = UI_TEXT[currentLang][`nav${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`];
-            announceLive(label);
         }
 
         /* =====================================================================
@@ -2615,7 +2954,7 @@
             setTimeout(() => {
                 document.getElementById("matching-loader").classList.add("hidden");
                 displayPersona(PERSONAS[currentPersonaIndex], false);
-            }, 400);
+            }, 380);
         }
 
         function generatePortraitSVG(colors, seed) {
@@ -2663,6 +3002,7 @@
             document.getElementById("match-date-time").textContent = persona.dateTime[currentLang];
             document.getElementById("match-date-vibe").textContent = persona.dateVibe[currentLang];
 
+            const bannerEl = document.getElementById("confirmed-invite-banner");
             if (accepted) {
                 avatarDiv.style.filter = "none";
                 document.getElementById("avatar-lock-overlay").classList.add("hidden");
@@ -2670,13 +3010,21 @@
                 document.getElementById("confirmed-heading").textContent = t.confirmedHeading(persona.name[currentLang]);
                 document.getElementById("secret-codeword").textContent = `"${persona.codeword[currentLang]}"`;
                 document.getElementById("match-actions").classList.add("hidden");
-                document.getElementById("unlocked-invite-panel").classList.remove("hidden");
+                bannerEl.classList.remove("hidden");
             } else {
                 avatarDiv.style.filter = "blur(10px)";
                 document.getElementById("avatar-lock-overlay").classList.remove("hidden");
                 document.getElementById("match-name").textContent = t.mysteryName;
                 document.getElementById("match-actions").classList.remove("hidden");
-                document.getElementById("unlocked-invite-panel").classList.add("hidden");
+                bannerEl.classList.add("hidden");
+            }
+
+            if (!document.getElementById("chat-messages").dataset.initialized) {
+                document.getElementById("chat-messages").dataset.initialized = "1";
+                appendChatBubble(persona.name[currentLang], persona.opener[currentLang], false);
+                document.getElementById("quick-starters").innerHTML = persona.starters[currentLang].map(s =>
+                    `<button type="button" onclick="sendQuickStarter('${s.replace(/'/g, "\\'")}')" class="wcag-btn btn-secondary" style="padding: 6px 12px; min-height: 38px; font-size: 0.78rem;">+ ${escapeHTML(s)}</button>`
+                ).join("");
             }
         }
 
@@ -2766,13 +3114,6 @@
             const persona = PERSONAS[currentPersonaIndex];
             displayPersona(persona, true);
 
-            document.getElementById("chat-messages").innerHTML = "";
-            appendChatBubble(persona.name[currentLang], persona.opener[currentLang], false);
-
-            document.getElementById("quick-starters").innerHTML = persona.starters[currentLang].map(s =>
-                `<button type="button" onclick="sendQuickStarter('${s.replace(/'/g, "\\'")}')" class="wcag-btn btn-secondary" style="padding: 6px 12px; min-height: 38px; font-size: 0.78rem;">+ ${escapeHTML(s)}</button>`
-            ).join("");
-
             if (sbClient && currentAuthUser) {
                 try {
                     const { data } = await sbClient
@@ -2826,13 +3167,15 @@
                         ? `Яг зөв! Уулзахаараа сайхан ярилцъя. Нууц үг: "${persona.codeword.mn}"`
                         : `Love that! Let's chat more when we meet. Codeword: "${persona.codeword.en}"`;
                     appendChatBubble(persona.name[currentLang], reply, false);
-                }, 380);
+                }, 360);
             }
         }
 
         function shuffleMatch() {
             isMatchAccepted = false;
             currentPersonaIndex = (currentPersonaIndex + 1) % PERSONAS.length;
+            document.getElementById("chat-messages").dataset.initialized = "";
+            document.getElementById("chat-messages").innerHTML = "";
             displayPersona(PERSONAS[currentPersonaIndex], false);
         }
 
@@ -2855,7 +3198,7 @@
         }
 
         /* =====================================================================
-           CHATBOT & REAL INTERNET WISDOM LOGIC
+           CHATBOT, REAL INTERNET WISDOM & ADVICE LOGIC
            ===================================================================== */
         function initBotChat() {
             botHistory = [{
@@ -2909,7 +3252,7 @@
             setTimeout(() => {
                 botHistory.push({ sender: "bot", advice: topic.aiAdvice, quote: topic.internetQuote });
                 renderBotHistory();
-            }, 220);
+            }, 200);
         }
 
         function handleBotSubmit(e) {
@@ -2935,7 +3278,7 @@
             setTimeout(() => {
                 botHistory.push({ sender: "bot", advice: matched.aiAdvice, quote: matched.internetQuote });
                 renderBotHistory();
-            }, 220);
+            }, 200);
         }
 
         function clearBotChat() {
@@ -2947,7 +3290,7 @@
         function renderInternetStories() {
             document.getElementById("internet-stories-list").innerHTML = INTERNET_STORIES.map(st => `
                 <div style="background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 14px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
                         <span style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted);">${escapeHTML(st.handle)}</span>
                         <span style="padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: var(--accent-badge-bg); color: var(--accent-badge-text);">${escapeHTML(st.tag[currentLang])}</span>
                     </div>
@@ -2961,9 +3304,6 @@
             renderInternetStories();
         }
 
-        /* =====================================================================
-           ADVICE GUIDES & SITUATION DECODER LOGIC
-           ===================================================================== */
         function renderScenarios() {
             document.getElementById("scenario-buttons").innerHTML = SITUATION_SCENARIOS.map(s => {
                 const active = s.id === activeScenarioId;
@@ -2991,30 +3331,6 @@
 
         function copyScript() {
             copyToClipboard(document.getElementById("decoder-script").textContent);
-        }
-
-        function renderAdviceFilters() {
-            const cats = [
-                { id: "all", label: { mn: "Бүгд", en: "All" } },
-                { id: "first-dates", label: { mn: "Анхны болзоо", en: "First Dates" } },
-                { id: "texting", label: { mn: "Мессеж бичих", en: "Texting" } },
-                { id: "confidence", label: { mn: "Өөртөө итгэх", en: "Confidence" } },
-                { id: "long-term", label: { mn: "Урт хугацааны харилцаа", en: "Long-Term Spark" } }
-            ];
-            document.getElementById("advice-filters").innerHTML = cats.map(c => {
-                const active = activeAdviceCat === c.id;
-                return `
-                    <button type="button" onclick="setAdviceCategory('${c.id}')" aria-pressed="${active}" class="wcag-btn ${active ? "btn-primary" : "btn-secondary"}" style="padding: 8px 14px; font-size: 0.8rem;">
-                        ${escapeHTML(c.label[currentLang])}
-                    </button>
-                `;
-            }).join("");
-        }
-
-        function setAdviceCategory(cat) {
-            activeAdviceCat = cat;
-            renderAdviceFilters();
-            renderAdviceCards();
         }
 
         function renderAdviceCards() {
@@ -3101,241 +3417,255 @@
             document.getElementById("card-emoji").textContent = card.emoji;
             document.getElementById("card-question").textContent = card.question[currentLang];
             document.getElementById("card-why").textContent = card.why[currentLang];
-            document.getElementById("card-followup").textContent = `"${card.followup[currentLang]}"`;
+            document.getElementById("card-followup").textContent = card.followup[currentLang];
 
-            document.getElementById("card-back-view").classList.toggle("hidden", !isCardFlipped);
-            const btn = document.getElementById("card-flip-btn");
-            btn.setAttribute("aria-expanded", String(isCardFlipped));
-            btn.innerHTML = isCardFlipped ? t.flipShowFront : t.flipShowBack;
-        }
-
-        function prevCard() {
             isCardFlipped = false;
-            const deck = getFilteredDeck();
-            currentCardIndex = (currentCardIndex - 1 + deck.length) % deck.length;
-            updateDeckCard();
+            document.getElementById("card-back-view").classList.add("hidden");
+            const btn = document.getElementById("card-flip-btn");
+            btn.setAttribute("aria-expanded", "false");
+            btn.innerHTML = t.flipShowBack;
         }
 
         function nextCard() {
-            isCardFlipped = false;
             const deck = getFilteredDeck();
             currentCardIndex = (currentCardIndex + 1) % deck.length;
             updateDeckCard();
         }
 
-        function drawRandomCard() {
-            isCardFlipped = false;
+        function prevCard() {
             const deck = getFilteredDeck();
-            if (deck.length > 1) {
-                let nextIdx;
-                do { nextIdx = Math.floor(Math.random() * deck.length); } while (nextIdx === currentCardIndex);
-                currentCardIndex = nextIdx;
-            }
+            currentCardIndex = (currentCardIndex - 1 + deck.length) % deck.length;
+            updateDeckCard();
+        }
+
+        function drawRandomCard() {
+            const deck = getFilteredDeck();
+            currentCardIndex = Math.floor(Math.random() * deck.length);
             updateDeckCard();
         }
 
         function copyCurrentIcebreaker() {
             const deck = getFilteredDeck();
             const card = deck[currentCardIndex % deck.length];
-            copyToClipboard(`"${card.question[currentLang]}"`);
+            copyToClipboard(card.question[currentLang]);
         }
 
         /* =====================================================================
            DATE IDEA GENERATOR LOGIC
            ===================================================================== */
         function populateIdeaSelects() {
+            const vibeSel = document.getElementById("vibe-select");
+            const timeSel = document.getElementById("time-select");
+            const prevVibe = vibeSel.value || ideaFilters.vibe;
+            const prevTime = timeSel.value || ideaFilters.time;
+
+            const vibes = [
+                { val: "all", label: { mn: "Бүх уур амьсгал", en: "All Vibes" } },
+                { val: "cozy", label: { mn: "Тухтай", en: "Cozy" } },
+                { val: "playful", label: { mn: "Хөгжилтэй", en: "Playful" } },
+                { val: "adventurous", label: { mn: "Адал явдалтай", en: "Adventurous" } },
+                { val: "cultural", label: { mn: "Соёл урлаг", en: "Cultural" } }
+            ];
+            const times = [
+                { val: "all", label: { mn: "Аль ч цагт", en: "Any Time" } },
+                { val: "day", label: { mn: "Өдөр", en: "Daytime" } },
+                { val: "evening", label: { mn: "Орой", en: "Evening" } }
+            ];
+
+            vibeSel.innerHTML = vibes.map(v => `<option value="${v.val}">${escapeHTML(v.label[currentLang])}</option>`).join("");
+            timeSel.innerHTML = times.map(t => `<option value="${t.val}">${escapeHTML(t.label[currentLang])}</option>`).join("");
+            vibeSel.value = prevVibe;
+            timeSel.value = prevTime;
+
             const budgets = [
-                { val: "all", label: currentLang === "mn" ? "Бүгд" : "All" },
-                { val: "$", label: currentLang === "mn" ? "₮" : "$" },
-                { val: "$$", label: currentLang === "mn" ? "₮₮" : "$$" },
-                { val: "$$$", label: currentLang === "mn" ? "₮₮₮" : "$$$" }
+                { val: "all", label: { mn: "Бүгд", en: "All" } },
+                { val: "$", label: { mn: "₮", en: "$" } },
+                { val: "$$", label: { mn: "₮₮", en: "$$" } },
+                { val: "$$$", label: { mn: "₮₮₮", en: "$$$" } }
             ];
             document.getElementById("budget-filters").innerHTML = budgets.map(b => {
                 const active = ideaFilters.budget === b.val;
-                return `<button type="button" onclick="setIdeaFilter('budget', '${b.val}')" aria-pressed="${active}" class="wcag-btn ${active ? "btn-primary" : "btn-secondary"}" style="padding: 8px 6px; font-size: 0.78rem;">${b.label}</button>`;
+                return `
+                    <button type="button" onclick="setIdeaFilter('budget', '${b.val}')" aria-pressed="${active}" class="wcag-btn ${active ? "btn-primary" : "btn-secondary"}" style="padding: 6px 8px; min-height: 40px; font-size: 0.78rem;">
+                        ${escapeHTML(b.label[currentLang])}
+                    </button>
+                `;
             }).join("");
-
-            const vibeSelect = document.getElementById("vibe-select");
-            const prevVibe = ideaFilters.vibe;
-            vibeSelect.innerHTML = currentLang === "mn"
-                ? `<option value="all">Бүх уур амьсгал</option><option value="cozy">Тухтай</option><option value="playful">Хөгжилтэй</option><option value="cultural">Соёл урлаг</option><option value="adventurous">Адал явдалтай</option>`
-                : `<option value="all">All Vibes</option><option value="cozy">Cozy</option><option value="playful">Playful</option><option value="cultural">Cultural</option><option value="adventurous">Adventurous</option>`;
-            vibeSelect.value = prevVibe;
-
-            const timeSelect = document.getElementById("time-select");
-            const prevTime = ideaFilters.time;
-            timeSelect.innerHTML = currentLang === "mn"
-                ? `<option value="all">Аль ч цагт</option><option value="day">Өдөр</option><option value="evening">Орой</option>`
-                : `<option value="all">Any Time</option><option value="day">Daytime</option><option value="evening">Evening</option>`;
-            timeSelect.value = prevTime;
         }
 
         function setIdeaFilter(key, val) {
             ideaFilters[key] = val;
-            if (key === "budget") populateIdeaSelects();
+            populateIdeaSelects();
             renderDateIdeas();
         }
 
-        function getFilteredDateIdeas() {
-            return DATE_IDEAS.filter(item => {
-                if (ideaFilters.budget !== "all" && item.budget !== ideaFilters.budget) return false;
-                if (ideaFilters.vibe !== "all" && item.vibe !== ideaFilters.vibe) return false;
-                if (ideaFilters.time !== "all" && item.time !== ideaFilters.time) return false;
-                return true;
-            });
+        function getFilteredIdeas() {
+            return DATE_IDEAS.filter(idea =>
+                (ideaFilters.budget === "all" || idea.budget === ideaFilters.budget) &&
+                (ideaFilters.vibe === "all" || idea.vibe === ideaFilters.vibe) &&
+                (ideaFilters.time === "all" || idea.time === ideaFilters.time)
+            );
         }
 
         function renderDateIdeas() {
-            const list = getFilteredDateIdeas();
+            const list = getFilteredIdeas();
             document.getElementById("idea-count-label").textContent = UI_TEXT[currentLang].ideaCount(list.length);
-            document.getElementById("date-ideas-grid").innerHTML = list.map(idea => `
-                <article class="surface-card" style="padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+            document.getElementById("date-ideas-grid").innerHTML = list.map((idea, idx) => `
+                <article class="surface-card" style="padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;">
                     <div>
                         <h4 class="font-serif" style="margin: 0 0 6px 0; font-size: 1.15rem; font-weight: 700;">${escapeHTML(idea.title[currentLang])}</h4>
                         <p style="margin: 0 0 10px 0; font-size: 0.88rem; color: var(--text-secondary);">${escapeHTML(idea.desc[currentLang])}</p>
-                        <p style="margin: 0; font-size: 0.8rem; color: var(--text-muted);">${escapeHTML(idea.why[currentLang])}</p>
+                        <p style="margin: 0; font-size: 0.82rem; color: var(--text-muted);"><strong>💡</strong> ${escapeHTML(idea.why[currentLang])}</p>
                     </div>
-                    <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.76rem; font-weight: 700;">
-                        <span style="padding: 4px 10px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">${escapeHTML(idea.costLabel[currentLang])}</span>
-                        <span style="padding: 4px 10px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">${escapeHTML(idea.vibeLabel[currentLang])}</span>
-                        <span style="padding: 4px 10px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">${escapeHTML(idea.timeLabel[currentLang])}</span>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border-subtle);">
+                        <div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.74rem; font-weight: 700;">
+                            <span style="padding: 4px 8px; border-radius: 8px; background: var(--bg-subtle);">${escapeHTML(idea.costLabel[currentLang])}</span>
+                            <span style="padding: 4px 8px; border-radius: 8px; background: var(--bg-subtle);">${escapeHTML(idea.vibeLabel[currentLang])}</span>
+                            <span style="padding: 4px 8px; border-radius: 8px; background: var(--bg-subtle);">${escapeHTML(idea.timeLabel[currentLang])}</span>
+                        </div>
+                        <button type="button" onclick="selectIdeaToSpotlight(${idx})" class="wcag-btn btn-secondary" style="padding: 6px 12px; min-height: 38px; font-size: 0.78rem;">
+                            ${currentLang === "mn" ? "Сонгох" : "Select"}
+                        </button>
                     </div>
                 </article>
             `).join("");
         }
 
+        function selectIdeaToSpotlight(indexInFiltered) {
+            const list = getFilteredIdeas();
+            if (!list[indexInFiltered]) return;
+            renderSpunSpotlight(list[indexInFiltered]);
+        }
+
         function spinRandomDateIdea() {
-            const pool = getFilteredDateIdeas();
-            const source = pool.length ? pool : DATE_IDEAS;
-            const chosen = source[Math.floor(Math.random() * source.length)];
-            currentSpunIdea = chosen;
-            renderSpunSpotlight(chosen);
-            announceLive(chosen.title[currentLang]);
+            const list = getFilteredIdeas();
+            const pool = list.length ? list : DATE_IDEAS;
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            renderSpunSpotlight(pick);
         }
 
         function renderSpunSpotlight(idea) {
+            currentSpunIdea = idea;
             document.getElementById("spun-idea-spotlight").classList.remove("hidden");
             document.getElementById("spotlight-title").textContent = idea.title[currentLang];
             document.getElementById("spotlight-desc").textContent = idea.desc[currentLang];
             document.getElementById("spotlight-why").textContent = idea.why[currentLang];
             document.getElementById("spotlight-tags").innerHTML = `
-                <span style="padding: 4px 10px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">${escapeHTML(idea.costLabel[currentLang])}</span>
-                <span style="padding: 4px 10px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">${escapeHTML(idea.vibeLabel[currentLang])}</span>
-                <span style="padding: 4px 10px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">${escapeHTML(idea.timeLabel[currentLang])}</span>
+                <span style="padding: 5px 10px; border-radius: 10px; background: var(--bg-subtle);">${escapeHTML(idea.costLabel[currentLang])}</span>
+                <span style="padding: 5px 10px; border-radius: 10px; background: var(--bg-subtle);">${escapeHTML(idea.vibeLabel[currentLang])}</span>
+                <span style="padding: 5px 10px; border-radius: 10px; background: var(--bg-subtle);">${escapeHTML(idea.timeLabel[currentLang])}</span>
             `;
         }
 
         function copySpunIdea() {
             if (!currentSpunIdea) return;
-            copyToClipboard(`${currentSpunIdea.title[currentLang]} — ${currentSpunIdea.desc[currentLang]}`);
+            const text = `${currentSpunIdea.title[currentLang]} — ${currentSpunIdea.desc[currentLang]}`;
+            copyToClipboard(text);
         }
 
         /* =====================================================================
-           PERSISTENT BOTTOM MINI SURVEY (#bottom-survey-dock + date_survey_responses)
+           PERSISTENT BOTTOM 6-EMOJI MINI SURVEY LOGIC
            ===================================================================== */
-        async function persistSurveyToSupabase({ rating = null, skipped = false }) {
-            if (!sbClient) return;
-            await sbClient
-                .from("date_survey_responses")
-                .insert([{ rating: skipped ? null : rating, skipped, lang: currentLang }])
-                .catch(() => {});
-        }
-
         function updateSurveyPillLabel() {
             const t = UI_TEXT[currentLang];
-            document.getElementById("survey-pill-emoji").textContent = selectedSurveyEmoji;
-            document.getElementById("survey-trigger-label").textContent = selectedSurveyScore
-                ? `${t.surveyTrigger} (${selectedSurveyScore}/6)`
-                : t.surveyTrigger;
+            const trigger = document.getElementById("survey-trigger-label");
+            const pillEmoji = document.getElementById("survey-pill-emoji");
+            if (selectedSurveyScore !== null) {
+                trigger.textContent = `${selectedSurveyEmoji} ${selectedSurveyScore}/6 • ${t.surveyThankYou}`;
+                pillEmoji.textContent = selectedSurveyEmoji;
+            } else {
+                trigger.textContent = t.surveyTrigger;
+                pillEmoji.textContent = "💌";
+            }
         }
 
-        function syncSurveyViewState() {
-            const ratingView = document.getElementById("survey-rating-view");
-            const completedView = document.getElementById("survey-completed-view");
-            if (selectedSurveyScore) {
-                document.getElementById("survey-completed-emoji").textContent = selectedSurveyEmoji;
-                document.getElementById("survey-completed-score").textContent = `${selectedSurveyScore}/6`;
-                ratingView.classList.add("hidden");
-                completedView.classList.remove("hidden");
-            } else {
-                ratingView.classList.remove("hidden");
-                completedView.classList.add("hidden");
+        function openMiniSurvey() {
+            const modal = document.getElementById("mini-survey-modal");
+            const floatingBtn = document.getElementById("survey-floating-btn");
+            floatingBtn.classList.add("hidden");
+            floatingBtn.setAttribute("aria-expanded", "false");
+
+            modal.classList.remove("hidden");
+            modal.classList.remove("bottom-survey-enter");
+            void modal.offsetWidth;
+            modal.classList.add("bottom-survey-enter");
+
+            const items = modal.querySelectorAll(".survey-emoji-item");
+            items.forEach((item, idx) => {
+                item.style.animation = "none";
+                void item.offsetWidth;
+                item.style.animation = `emojiStaggerPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) ${(idx + 1) * 0.05}s forwards`;
+            });
+        }
+
+        function closeMiniSurvey(minimizeToPill = true) {
+            const modal = document.getElementById("mini-survey-modal");
+            const floatingBtn = document.getElementById("survey-floating-btn");
+            modal.classList.add("hidden");
+            if (minimizeToPill) {
+                floatingBtn.classList.remove("hidden");
+                floatingBtn.setAttribute("aria-expanded", "true");
             }
         }
 
         function showSurveyRatingSelector() {
             document.getElementById("survey-completed-view").classList.add("hidden");
             document.getElementById("survey-rating-view").classList.remove("hidden");
-            document.querySelectorAll(".survey-emoji-item").forEach((btn, idx) => {
-                btn.classList.toggle("survey-emoji-selected", selectedSurveyScore === idx + 1);
-                btn.style.animation = "none";
-                void btn.offsetHeight;
-                btn.style.animation = "";
-                btn.style.animationDelay = `${0.05 + idx * 0.05}s`;
-            });
         }
 
-        function openMiniSurvey() {
-            const modal = document.getElementById("mini-survey-modal");
-            const pill = document.getElementById("survey-floating-btn");
-            pill.classList.add("hidden");
-            pill.setAttribute("aria-expanded", "true");
-            syncSurveyViewState();
-            modal.classList.remove("hidden");
-
-            modal.classList.remove("bottom-survey-enter");
-            void modal.offsetWidth;
-            modal.classList.add("bottom-survey-enter");
-
-            document.querySelectorAll(".survey-emoji-item").forEach((btn, idx) => {
-                btn.classList.toggle("survey-emoji-selected", selectedSurveyScore === idx + 1);
-                btn.style.animation = "none";
-                void btn.offsetHeight;
-                btn.style.animation = "";
-                btn.style.animationDelay = `${0.05 + idx * 0.05}s`;
-            });
-
-            announceLive(UI_TEXT[currentLang].surveyPrompt);
-        }
-
-        function closeMiniSurvey(recordSkip = false) {
-            if (recordSkip && !selectedSurveyScore) {
-                persistSurveyToSupabase({ rating: null, skipped: true });
-            }
-            document.getElementById("mini-survey-modal").classList.add("hidden");
-            const pill = document.getElementById("survey-floating-btn");
-            updateSurveyPillLabel();
-            pill.classList.remove("hidden");
-            pill.setAttribute("aria-expanded", "false");
-            announceLive(currentLang === "mn" ? "Санал асуулга хураагдлаа" : "Survey minimized");
-        }
-
-        function selectSurveyRating(rating, emojiChar, btnEl) {
-            selectedSurveyScore = rating;
-            selectedSurveyEmoji = emojiChar;
-            updateSurveyPillLabel();
-            persistSurveyToSupabase({ rating, skipped: false });
+        async function selectSurveyRating(score, emoji, btnEl) {
+            selectedSurveyScore = score;
+            selectedSurveyEmoji = emoji;
 
             document.querySelectorAll(".survey-emoji-item").forEach(b => b.classList.remove("survey-emoji-selected"));
-            btnEl.classList.add("survey-emoji-selected");
+            if (btnEl) {
+                btnEl.classList.add("survey-emoji-selected");
+                btnEl.style.transform = "scale(1.22)";
+                setTimeout(() => {
+                    btnEl.style.transform = "";
+                }, 220);
+            }
 
-            const t = UI_TEXT[currentLang];
-            announceLive(`${rating}/6. ${t.surveyThankYou}. ${t.surveyImproves}.`);
+            document.getElementById("survey-completed-emoji").textContent = emoji;
+            document.getElementById("survey-completed-score").textContent = `${score}/6`;
+            updateSurveyPillLabel();
 
             setTimeout(() => {
-                syncSurveyViewState();
-            }, 260);
+                document.getElementById("survey-rating-view").classList.add("hidden");
+                const doneView = document.getElementById("survey-completed-view");
+                doneView.classList.remove("hidden");
+                doneView.classList.remove("bottom-survey-enter");
+                void doneView.offsetWidth;
+                doneView.classList.add("bottom-survey-enter");
+            }, 220);
+
+            announceLive(`${UI_TEXT[currentLang].surveyThankYou}. ${UI_TEXT[currentLang].surveyImproves}`);
+
+            try {
+                localStorage.setItem("spark_last_survey_rating", JSON.stringify({ score, emoji, at: new Date().toISOString() }));
+            } catch (_err) {}
+
+            if (sbClient) {
+                await sbClient
+                    .from("date_survey_responses")
+                    .insert([{
+                        user_id: currentAuthUser ? currentAuthUser.id : null,
+                        rating_score: score,
+                        rating_emoji: emoji
+                    }])
+                    .catch(() => {});
+            }
         }
 
         /* =====================================================================
-           INITIALIZATION
+           INITIALIZATION ON WINDOW LOAD
            ===================================================================== */
         window.addEventListener("DOMContentLoaded", () => {
             initSupabaseSafe();
             initBotChat();
             applyLanguageUI();
-            switchTab("matchmaker");
-            openMiniSurvey();
+            renderAvatarPreview();
+            switchSection("matchmaker");
         });
     </script>
 </body>
